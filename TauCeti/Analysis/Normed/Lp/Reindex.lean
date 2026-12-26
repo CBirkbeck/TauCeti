@@ -670,8 +670,8 @@ theorem lpCongrLeft_trans_apply (e₁ : α ≃ β) (e₂ : β ≃ γ) (v : lp (f
 
 /-- Reindexing by a product of permutations composes the two isometries. -/
 theorem lpCongrLeft_mul (e f : Equiv.Perm α) :
-    lpCongrLeft q 𝕜 H (e * f) = lpCongrLeft q 𝕜 H e * lpCongrLeft q 𝕜 H f :=
-  (lpCongrLeft_trans f e).symm
+    lpCongrLeft q 𝕜 H (e * f) = lpCongrLeft q 𝕜 H e * lpCongrLeft q 𝕜 H f := by
+  rw [Equiv.Perm.mul_def, LinearIsometryEquiv.mul_def, lpCongrLeft_trans]
 
 /-- Reindexing by an integer power gives the same power of the isometry. -/
 theorem lpCongrLeft_zpow (e : Equiv.Perm α) (k : ℤ) :
