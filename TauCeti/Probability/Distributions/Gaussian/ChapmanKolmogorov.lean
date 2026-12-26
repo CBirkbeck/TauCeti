@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Probability.Distributions.Gaussian.Real
+import TauCeti.Analysis.Normed.Group.Real
 import TauCeti.Probability.Distributions.Gaussian.Basic
 import TauCeti.Probability.Distributions.Gaussian.PDF
 import TauCeti.Probability.Distributions.Gaussian.PolynomialMemLp
@@ -26,7 +27,9 @@ intermediate point.
 * `TauCeti.Probability.integral_mul_gaussianPDFReal_mul_gaussianPDFReal`: for nonzero `v` and `w`,
   `∫ x p_v(a, x) p_w(x, b) dx = (w a + v b) / (v + w) p_{v+w}(a, b)`.
 * `TauCeti.Probability.integral_sq_gaussianPDFReal_mul_gaussianPDFReal`: the square integral
-  `∫ (p_v(a, x) p_w(x, b))² dx = (4 π √(v w))⁻¹ p_{(v+w)/2}(a, b)`.
+  `∫ (p_v(a, x) p_w(x, b))² dx = (4 π √(v w))⁻¹ p_{(v+w)/2}(a, b)`, and
+  `TauCeti.Probability.lintegral_eNorm_gaussianPDFReal_mul_gaussianPDFReal_sq_le`, a bound for it
+  that does not depend on `a` and `b`.
 -/
 
 public section
@@ -105,5 +108,19 @@ theorem integral_sq_gaussianPDFReal_mul_gaussianPDFReal (a b : ℝ) (v w : ℝ�
     show π * (v : ℝ) * (π * w) = π ^ 2 * (v * w) by ring, Real.sqrt_mul (by positivity),
     Real.sqrt_sq (by positivity)]
   ring
+
+/-- The square integral of the product of two Gaussian transition densities over the intermediate
+point is at most `(4 π √(v w))⁻¹ (√(π (v + w)))⁻¹`, uniformly in the endpoints. -/
+theorem lintegral_eNorm_gaussianPDFReal_mul_gaussianPDFReal_sq_le (a b : ℝ) (v w : ℝ≥0) :
+    ∫⁻ x, ‖gaussianPDFReal a v x * gaussianPDFReal x w b‖ₑ ^ 2 ≤
+      ENNReal.ofReal ((4 * π * √(v * w))⁻¹ * (√(π * (v + w)))⁻¹) := by
+  simp only [Real.enorm_sq_eq_ofReal_sq]
+  rw [← ofReal_integral_eq_lintegral_ofReal
+    (integrable_sq_gaussianPDFReal_mul_gaussianPDFReal _ _ _ _) (.of_forall fun _ ↦ sq_nonneg _),
+    integral_sq_gaussianPDFReal_mul_gaussianPDFReal]
+  gcongr
+  refine (gaussianPDFReal_le _ _ _).trans_eq ?_
+  push_cast
+  ring_nf
 
 end TauCeti.Probability

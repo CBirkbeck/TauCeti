@@ -7,14 +7,14 @@ module
 
 public import TauCeti.Probability.Malliavin.Skorokhod
 import Mathlib.MeasureTheory.Function.L1Space.Integrable
-import TauCeti.Analysis.InnerProductSpace.HilbertBasis.Extension
-import TauCeti.MeasureTheory.Function.SimpleFunc.Dense
+import TauCeti.MeasureTheory.Integral.Prod.Support
 
 /-!
 # The Skorokhod integral of a random function against white noise
 
 White noise on a measure space `(R, μ)` is an isonormal Gaussian process `W` on `L²(μ)`. Fix an
-orthonormal basis `(bₙ)` of `L²(μ)` consisting of bounded functions. A random function `g` on `R`
+orthonormal basis `(bₙ)` of `L²(μ)` consisting of bounded functions; one exists as soon as `L²(μ)`
+is separable and infinite-dimensional (`MeasureTheory.L2.exists_hilbertBasis_memLp`). A random function `g` on `R`
 which is a functional of the noise, and which is almost surely integrable over `R`, has coordinates
 `Gₙ = ∫ bₙ g dμ`, and `g` is *Skorokhod integrable* with integral `S` when the sequence `(Gₙ)` is,
 in the `L¹` sense of `TauCeti.IsSkorokhodIntegral`. Only integrability of `g` over `R` is asked, not
@@ -35,9 +35,9 @@ equations, whose integrands are products of a heat kernel with an integrable ran
 * `TauCeti.IsIsonormal.isSkorokhodIntegralFun_mul`: for an integrable functional `F` of the noise
   on a subspace `K` and `h ∈ L¹(μ) ∩ L²(μ)` orthogonal to `K`, the random function `F h` has
   integral `F W(h)`.
-* `TauCeti.IsIsonormal.isSkorokhodIntegralFun_wickSquare`: `W(h) h` has integral `W(h)² - ‖h‖²`.
-* `TauCeti.WhiteNoise.exists_hilbertBasis_memLp_top`: a separable infinite-dimensional `L²(μ)` has
-  an orthonormal basis of bounded functions.
+* `TauCeti.IsIsonormal.isSkorokhodIntegralFun_mul_sub_inner`: `W(k) h` has integral
+  `W(k) W(h) - ⟪k, h⟫`. For `k = h` this is the Wick square `W(h)² - ‖h‖²`
+  (`TauCeti.IsIsonormal.isSkorokhodIntegralFun_wickSquare`).
 
 ## References
 
@@ -56,19 +56,6 @@ variable {R Ω : Type*} [MeasurableSpace R] {mΩ : MeasurableSpace Ω} {P : Meas
   {μ : Measure R} {W : Lp ℝ 2 μ → Ω → ℝ} {b : HilbertBasis ℕ ℝ (Lp ℝ 2 μ)}
 
 namespace WhiteNoise
-
-/-- An `L²` space which is separable and infinite-dimensional has an orthonormal basis consisting of
-bounded functions. -/
-theorem exists_hilbertBasis_memLp_top [TopologicalSpace.SeparableSpace (Lp ℝ 2 μ)]
-    (hμ : ¬ FiniteDimensional ℝ (Lp ℝ 2 μ)) :
-    ∃ b : HilbertBasis ℕ ℝ (Lp ℝ 2 μ), ∀ n, MemLp (b n) ∞ μ :=
-  exists_hilbertBasis_nat_mem_of_dense hμ
-    (S :=
-      { carrier := {f | MemLp f ∞ μ}
-        zero_mem' := (memLp_congr_ae (Lp.coeFn_zero ℝ 2 μ)).2 .zero
-        add_mem' := fun {f g} hf hg ↦ (memLp_congr_ae (Lp.coeFn_add f g)).2 (hf.add hg)
-        smul_mem' := fun c f hf ↦ (memLp_congr_ae (Lp.coeFn_smul c f)).2 (hf.const_smul c) })
-    (Lp.dense_setOf_memLp (by simp) ∞)
 
 /-- **The Skorokhod integral of a random function.** Let `W` be white noise on `(R, μ)` and `b` an
 orthonormal basis of `L²(μ)` consisting of bounded functions. The random function `g`, measurable
@@ -100,22 +87,6 @@ theorem ae_eq (hW : IsIsonormal W P) (hS : IsSkorokhodIntegralFun P W b g S)
 theorem integral_eq_zero (hS : IsSkorokhodIntegralFun P W b g S) : ∫ ω, S ω ∂P = 0 :=
   hS.isSkorokhodIntegral.integral_eq_zero
 
-/-- The coordinates of a random function which is a functional of the noise are functionals of the
-noise. -/
-theorem _root_.TauCeti.WhiteNoise.measurable_integral_basis_mul
-    (b : HilbertBasis ℕ ℝ (Lp ℝ 2 μ))
-    (hg : Measurable[Prod.instMeasurableSpace (m₂ := isonormalSigma W)] (Function.uncurry g))
-    (n : ℕ) : Measurable[isonormalSigma W] fun ω ↦ ∫ y, b n y * g y ω ∂μ := by
-  let _ : MeasurableSpace Ω := isonormalSigma W
-  -- Only the support of `b n` matters, and there `μ` is σ-finite.
-  obtain ⟨t, _, hbt, _⟩ :=
-    (Lp.finStronglyMeasurable (b n) ENNReal.ofNat_ne_top).exists_set_sigmaFinite
-  have h (ω : Ω) : ∫ y, b n y * g y ω ∂μ = ∫ y in t, b n y * g y ω ∂μ :=
-    (setIntegral_eq_integral_of_forall_compl_eq_zero fun y hy ↦ by simp [hbt y hy]).symm
-  simp only [h]
-  exact (((Lp.stronglyMeasurable (b n)).measurable.comp measurable_fst).mul
-    hg).stronglyMeasurable.integral_prod_left'.measurable
-
 /-- The Skorokhod integral depends only on the almost sure classes of the integrand and of the
 integral, among functionals of the noise. -/
 theorem congr_ae (hS : IsSkorokhodIntegralFun P W b g S)
@@ -130,9 +101,12 @@ theorem congr_ae (hS : IsSkorokhodIntegralFun P W b g S)
     (fun n ↦ by
       filter_upwards [hgg'] with ω hω
       exact integral_congr_ae (hω.mono fun y hy ↦ congrArg (b n y * ·) hy))
-    hSS' (measurable_integral_basis_mul b hg) hSm
+    hSS' (fun n ↦
+      let _ : MeasurableSpace Ω := isonormalSigma W
+      Lp.measurable_integral_mul ENNReal.ofNat_ne_top (b n) hg) hSm
 
 /-- The zero function has Skorokhod integral `0`. -/
+@[simp]
 theorem zero (P : Measure Ω) (W : Lp ℝ 2 μ → Ω → ℝ) (hb : ∀ n, MemLp (b n) ∞ μ) :
     IsSkorokhodIntegralFun P W b 0 0 where
   memLp_top_basis := hb
@@ -150,7 +124,9 @@ theorem add (hW : ∀ n, Measurable (W (b n))) (hS : IsSkorokhodIntegralFun P W 
   have hm := hS.measurable_integrand.add hS'.measurable_integrand
   have hsum := hS.isSkorokhodIntegral.add hW hS'.isSkorokhodIntegral
   refine ⟨hS.memLp_top_basis, hm, ?_, hsum.congr_ae (fun n ↦ ?_) .rfl
-    (measurable_integral_basis_mul b hm) hsum.measurable⟩
+    (fun n ↦
+      let _ : MeasurableSpace Ω := isonormalSigma W
+      Lp.measurable_integral_mul ENNReal.ofNat_ne_top (b n) hm) hsum.measurable⟩
   · filter_upwards [hS.ae_integrable, hS'.ae_integrable] with ω h h' using h.add h'
   · filter_upwards [hS.ae_integrable, hS'.ae_integrable] with ω h h'
     simp only [mul_add]
@@ -165,6 +141,18 @@ theorem const_mul (hS : IsSkorokhodIntegralFun P W b g S) (c : ℝ) :
   ae_integrable := hS.ae_integrable.mono fun _ h ↦ h.const_mul c
   isSkorokhodIntegral := by
     simpa only [mul_left_comm _ c, integral_const_mul] using hS.isSkorokhodIntegral.const_mul c
+
+/-- The Skorokhod integral of the opposite random function is the opposite of the integral. -/
+theorem neg (hS : IsSkorokhodIntegralFun P W b g S) :
+    IsSkorokhodIntegralFun P W b (fun y ω ↦ -g y ω) (fun ω ↦ -S ω) := by
+  simpa only [neg_one_mul] using hS.const_mul (-1)
+
+/-- The Skorokhod integral of a difference of random functions is the difference of the
+integrals. -/
+theorem sub (hW : ∀ n, Measurable (W (b n))) (hS : IsSkorokhodIntegralFun P W b g S)
+    (hS' : IsSkorokhodIntegralFun P W b g' S') :
+    IsSkorokhodIntegralFun P W b (fun y ω ↦ g y ω - g' y ω) (fun ω ↦ S ω - S' ω) := by
+  simpa only [sub_eq_add_neg] using hS.add hW hS'.neg
 
 end IsSkorokhodIntegralFun
 
@@ -216,16 +204,24 @@ theorem isSkorokhodIntegralFun (hW : IsIsonormal W P) (hb : ∀ n, MemLp (b n) �
   simpa using isSkorokhodIntegralFun_mul_of_isSkorokhodIntegral (P := P) hb (F := fun _ ↦ 1)
     measurable_const hm h1 h2 (by simpa using hW.isSkorokhodIntegral_inner b (h2.toLp h))
 
+/-- **Linear integrands.** For `k ∈ L²(μ)` and a deterministic `h ∈ L¹(μ) ∩ L²(μ)` the random
+function `W(k) h` has Skorokhod integral `W(k) W(h) - ⟪k, h⟫`. -/
+theorem isSkorokhodIntegralFun_mul_sub_inner (hW : IsIsonormal W P)
+    (hb : ∀ n, MemLp (b n) ∞ μ) (k : Lp ℝ 2 μ) {h : R → ℝ} (hm : Measurable h)
+    (h1 : Integrable h μ) (h2 : MemLp h 2 μ) :
+    IsSkorokhodIntegralFun P W b (fun y ω ↦ W k ω * h y)
+      (fun ω ↦ W k ω * W (h2.toLp h) ω - ⟪k, h2.toLp h⟫) :=
+  isSkorokhodIntegralFun_mul_of_isSkorokhodIntegral hb (measurable_isonormalSigma W k) hm h1 h2
+    (hW.isSkorokhodIntegral_mul_sub_inner b k (h2.toLp h))
+
 /-- **The Wick square.** For a deterministic `h ∈ L¹(μ) ∩ L²(μ)` the random function `W(h) h` has
 Skorokhod integral `W(h)² - ‖h‖²`, which is not the product `W(h) W(h)`. -/
 theorem isSkorokhodIntegralFun_wickSquare (hW : IsIsonormal W P) (hb : ∀ n, MemLp (b n) ∞ μ)
     {h : R → ℝ} (hm : Measurable h) (h1 : Integrable h μ) (h2 : MemLp h 2 μ) :
     IsSkorokhodIntegralFun P W b (fun y ω ↦ W (h2.toLp h) ω * h y)
       (fun ω ↦ W (h2.toLp h) ω ^ 2 - ‖h2.toLp h‖ ^ 2) := by
-  refine isSkorokhodIntegralFun_mul_of_isSkorokhodIntegral hb (measurable_isonormalSigma W _) hm h1
-    h2 ?_
   simpa only [sq, real_inner_self_eq_norm_mul_norm] using
-    hW.isSkorokhodIntegral_mul_sub_inner b (h2.toLp h) (h2.toLp h)
+    hW.isSkorokhodIntegralFun_mul_sub_inner hb (h2.toLp h) hm h1 h2
 
 end IsIsonormal
 

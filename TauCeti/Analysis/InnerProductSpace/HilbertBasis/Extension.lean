@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.InnerProductSpace.l2Space
-import Mathlib.Analysis.InnerProductSpace.GramSchmidtOrtho
+import TauCeti.Analysis.InnerProductSpace.GramSchmidt.Ortho
 import TauCeti.Analysis.InnerProductSpace.HilbertBasis.Dimension
 
 /-!
@@ -47,14 +47,7 @@ theorem exists_hilbertBasis_nat_mem_of_dense [SeparableSpace E] (hE : ¬ FiniteD
     ∃ b : HilbertBasis ℕ 𝕜 E, ∀ n, b n ∈ S := by
   have := UniformSpace.secondCountable_of_separable E
   obtain ⟨f, hf⟩ := exists_dense_seq S
-  set g := gramSchmidtNormed 𝕜 fun n ↦ (f n : E)
-  have hspan : span 𝕜 (range fun i : {i | g i ≠ 0} ↦ g i) = span 𝕜 (range fun n ↦ (f n : E)) := by
-    rw [← span_gramSchmidt 𝕜 fun n ↦ (f n : E), ← span_gramSchmidtNormed_range,
-      ← span_sdiff_singleton_zero (s := range g)]
-    congr 1
-    ext x
-    simp only [mem_range, Subtype.exists, mem_ofPred_eq, mem_sdiff, mem_singleton_iff]
-    grind
+  have hspan := span_gramSchmidtNormed_ne_zero 𝕜 fun n ↦ (f n : E)
   have hdense : Dense (range fun n ↦ (f n : E)) := by
     simpa [DenseRange, Function.comp_def] using
       hS.denseRange_subtypeVal.comp hf continuous_subtypeVal
