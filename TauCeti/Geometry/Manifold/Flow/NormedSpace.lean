@@ -5,22 +5,26 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.Normed.Algebra.Exponential
 public import TauCeti.Geometry.Manifold.Flow.Complete
 import Mathlib.Analysis.SpecialFunctions.ExpDeriv
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Deriv
 import Mathlib.Analysis.Calculus.Deriv.Prod
+import TauCeti.Analysis.Normed.Operator.Exponential
 
 /-!
-# Translation, dilation and rotation as maximal flows
+# Translation, dilation, rotation and linear fields as maximal flows
 
 The maximal flow of a constant field on a real normed space is translation, and the maximal flow
 of the multiple `x ↦ c • x` of the position field is the dilation `x ↦ e^(c t) • x`. On the real
 plane `ℝ × ℝ`, the field `(x, y) ↦ (-ω y, ω x)` generates counterclockwise rotation through angle
-`ω t`. All three fields are complete, so these formulas describe the actual maximal flows at every
+`ω t`. On a real Banach space, the flow of a bounded linear field `x ↦ A x` is `x ↦ exp (t • A) x`.
+All these fields are complete, so these formulas describe the actual maximal flows at every
 time, not just locally or at points where their totalized values happen to be defined.
 
 The statements use the standard model `𝓘(ℝ, E)`, identifying its tangent fibers with `E`.
-No completeness or finite-dimensionality assumption is needed for translation and dilation.
+No completeness or finite-dimensionality assumption is needed for translation and dilation. The
+exponential of an operator needs `E` to be complete.
 
 ## References
 
@@ -97,6 +101,44 @@ theorem flowOf_dilation (c t : ℝ) (x : E) :
     flowOf_eq_of_isMIntegralCurve (contMDiff_dilation c 1) (isMIntegralCurve_dilation c x) t
 
 end Dilation
+
+section Linear
+
+open NormedSpace
+
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+
+/-- A bounded linear vector field `x ↦ A x` is a smooth tangent section, at every regularity. -/
+theorem _root_.ContinuousLinearMap.contMDiff_vectorField (A : E →L[ℝ] E) (n : WithTop ENat) :
+    ContMDiff 𝓘(ℝ, E) (𝓘(ℝ, E)).tangent n
+      (fun y : E ↦ (⟨y, A y⟩ : TangentBundle 𝓘(ℝ, E) E)) :=
+  contMDiff_vectorSpace_iff_contDiff.mpr A.contDiff
+
+variable [CompleteSpace E]
+
+/-- The curve `t ↦ exp (t • A) x` is an integral curve of the linear field `x ↦ A x`. -/
+theorem _root_.ContinuousLinearMap.isMIntegralCurve_exp_smul_apply (A : E →L[ℝ] E) (x : E) :
+    IsMIntegralCurve (I := 𝓘(ℝ, E)) (fun t : ℝ ↦ exp (t • A) x) (fun y ↦ A y) := by
+  intro t
+  have h := A.hasDerivAt_exp_smul_apply t x
+  rw [← A.apply_exp_smul_apply] at h
+  exact h.hasFDerivAt.hasMFDerivAt
+
+/-- Every bounded linear vector field on a real Banach space is complete. -/
+theorem _root_.ContinuousLinearMap.isCompleteVectorField (A : E →L[ℝ] E) :
+    IsCompleteVectorField (I := 𝓘(ℝ, E)) (fun y : E ↦ A y) :=
+  (isCompleteVectorField_iff_exists_isMIntegralCurve (A.contMDiff_vectorField 1)).mpr
+    fun x ↦ ⟨_, by simp, A.isMIntegralCurve_exp_smul_apply x⟩
+
+/-- The maximal flow of the linear field `x ↦ A x` is the exponential `x ↦ exp (t • A) x`. -/
+@[simp]
+theorem _root_.ContinuousLinearMap.flowOf_apply (A : E →L[ℝ] E) (t : ℝ) (x : E) :
+    flowOf (I := 𝓘(ℝ, E)) (fun y : E ↦ A y) t x = exp (t • A) x := by
+  simpa using
+    flowOf_eq_of_isMIntegralCurve (A.contMDiff_vectorField 1)
+      (A.isMIntegralCurve_exp_smul_apply x) t
+
+end Linear
 
 section Rotation
 

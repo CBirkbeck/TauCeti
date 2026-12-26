@@ -61,6 +61,8 @@ hyperbolic.
   a zero of `Z`.
 * `TauCeti.IsWeinstein.eq_of_tendsto_flowOf_atTop_of_tendsto_flowOf_atBot`: no nonconstant
   trajectory converges to the same point in both directions of time.
+* `TauCeti.IsWeinstein.setOf_tendsto_atTop_inter_setOf_tendsto_atBot`: the stable and the unstable
+  set of a zero of `Z` meet only at the zero.
 * `TauCeti.IsWeinstein.closure_setOf_tendsto_subset`: the closure of the stable set of `p` lies in
   the union of the stable sets of the zeros `q` with `φ q ≤ φ p`.
 
@@ -246,6 +248,18 @@ theorem eq_of_tendsto_flowOf_atTop_of_tendsto_flowOf_atBot (h : IsWeinstein σ �
       (hmono.monotone.le_of_tendsto (hφ.comp hbot) 0))
   simpa only [(h.contMDiff.of_le (by simp : (1 : WithTop ℕ∞) ≤ ∞) x).flowOf_eq_self_of_eq_zero hx,
     tendsto_const_nhds_iff] using htop
+
+/-- **The stable and the unstable set of a zero meet only at the zero.** On a Weinstein manifold,
+the only point whose trajectory converges to the zero `p` of the Liouville field both forward and
+backward in time is `p`. -/
+theorem setOf_tendsto_atTop_inter_setOf_tendsto_atBot (h : IsWeinstein σ α Z φ) (hp : Z p = 0) :
+    {x : M | Tendsto (fun t ↦ flowOf Z t x) atTop (𝓝 p)} ∩
+      {x : M | Tendsto (fun t ↦ flowOf Z t x) atBot (𝓝 p)} = {p} := by
+  refine Subset.antisymm (fun x hx ↦
+    h.eq_of_tendsto_flowOf_atTop_of_tendsto_flowOf_atBot hx.1 hx.2) (singleton_subset_iff.2 ?_)
+  have hfix (t : ℝ) : flowOf Z t p = p :=
+    (h.contMDiff.of_le (by simp : (1 : WithTop ℕ∞) ≤ ∞) p).flowOf_eq_self_of_eq_zero hp t
+  constructor <;> simp only [mem_ofPred_eq, hfix, tendsto_const_nhds]
 
 /-- **A point of a Weinstein manifold lies in the skeleton exactly when its forward trajectory
 converges to a zero of the Liouville field.** -/

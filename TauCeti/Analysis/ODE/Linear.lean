@@ -34,7 +34,10 @@ negative-gradient convention used by Morse theory is recovered by applying these
 * `ContinuousLinearMap.flow`: the flow `exp (t A)` of a bounded linear operator.
 * `ContinuousLinearMap.stableSubspace`, `ContinuousLinearMap.unstableSubspace`: the stable and
   unstable sets of `0` for this flow, as linear subspaces; negating `A` exchanges them
-  (`ContinuousLinearMap.stableSubspace_neg`), and both are invariant under the flow.
+  (`ContinuousLinearMap.stableSubspace_neg`), and both are invariant under the flow and under `A`.
+* `ContinuousLinearMap.mem_stableSubspace_iff_of_apply_eq_smul`,
+  `ContinuousLinearMap.mem_unstableSubspace_iff_of_apply_eq_smul`: an eigenvector is stable exactly
+  when its eigenvalue is negative, and unstable exactly when it is positive.
 * `ContinuousLinearMap.hasDerivAt_inner_exp_smul_apply`: the derivative of a quadratic form
   `⟪S w, w⟫` along an orbit `w(t) = exp (t • A) v` of the flow;
   `ContinuousLinearMap.hasDerivAt_inner_exp_smul_apply_of_isSymmetric` is the form
@@ -166,6 +169,44 @@ theorem exp_smul_apply_mem_unstableSubspace_iff {A : X →L[ℝ] X} {t : ℝ} {v
     exp (t • A) v ∈ A.unstableSubspace ↔ v ∈ A.unstableSubspace := by
   rw [← SetLike.mem_coe, ← SetLike.mem_coe, coe_unstableSubspace, ← flow_apply,
     _root_.Flow.apply_mem_unstableSet_iff]
+
+/-- A bounded operator maps its stable subspace into itself. -/
+theorem apply_mem_stableSubspace {A : X →L[ℝ] X} {v : X} (hv : v ∈ A.stableSubspace) :
+    A v ∈ A.stableSubspace := by
+  rw [mem_stableSubspace] at hv ⊢
+  simpa only [apply_exp_smul_apply, map_zero, Function.comp_def] using
+    (A.continuous.tendsto 0).comp hv
+
+/-- A bounded operator maps its unstable subspace into itself. -/
+theorem apply_mem_unstableSubspace {A : X →L[ℝ] X} {v : X} (hv : v ∈ A.unstableSubspace) :
+    A v ∈ A.unstableSubspace := by
+  rw [mem_unstableSubspace] at hv ⊢
+  simpa only [apply_exp_smul_apply, map_zero, Function.comp_def] using
+    (A.continuous.tendsto 0).comp hv
+
+/-- The flow of `A` acts on an eigenvector `v` with `A v = μ • v` by `e ^ (μ t)`. The statement also
+covers `v = 0`. -/
+theorem exp_smul_apply_of_apply_eq_smul {A : X →L[ℝ] X} {v : X} {μ : ℝ} (hv : A v = μ • v)
+    (t : ℝ) : exp (t • A) v = Real.exp (μ * t) • v := by
+  rw [Real.exp_eq_exp_ℝ]
+  exact (t • A).exp_apply_of_apply_eq_smul (by rw [smul_apply, hv, smul_smul, mul_comm])
+
+/-- A nonzero eigenvector lies in the stable subspace exactly when its eigenvalue is negative. -/
+theorem mem_stableSubspace_iff_of_apply_eq_smul {A : X →L[ℝ] X} {v : X} {μ : ℝ} (hv : A v = μ • v)
+    (hv0 : v ≠ 0) : v ∈ A.stableSubspace ↔ μ < 0 := by
+  simp only [mem_stableSubspace, exp_smul_apply_of_apply_eq_smul hv]
+  refine ⟨fun h ↦ lt_of_not_ge fun hμ ↦ hv0 (norm_le_zero_iff.1 ?_), fun hμ ↦ ?_⟩
+  · refine ge_of_tendsto (by simpa using h.norm) ?_
+    filter_upwards [eventually_ge_atTop 0] with t ht
+    rw [norm_smul, Real.norm_of_nonneg (Real.exp_pos _).le]
+    exact le_mul_of_one_le_left (norm_nonneg v) (Real.one_le_exp (by positivity))
+  · simpa using (Real.tendsto_exp_atBot.comp (tendsto_id.const_mul_atTop_of_neg hμ)).smul_const v
+
+/-- A nonzero eigenvector lies in the unstable subspace exactly when its eigenvalue is positive. -/
+theorem mem_unstableSubspace_iff_of_apply_eq_smul {A : X →L[ℝ] X} {v : X} {μ : ℝ}
+    (hv : A v = μ • v) (hv0 : v ≠ 0) : v ∈ A.unstableSubspace ↔ 0 < μ := by
+  rw [← stableSubspace_neg, mem_stableSubspace_iff_of_apply_eq_smul (μ := -μ)
+    (by rw [neg_apply, hv, neg_smul]) hv0, neg_lt_zero]
 
 end ContinuousLinearMap
 
