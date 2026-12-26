@@ -34,8 +34,8 @@ compactness. Compactness is closed under finite coproducts, retracts and shifts.
 
 The objects right orthogonal to a class of compact objects are closed under small coproducts.
 
-A small coproduct with infinitely many nonzero summands cannot be compact, since its identity
-has infinitely many nonzero projections.
+A small coproduct is compact precisely when all summands are compact and only finitely many
+are nonzero (`TauCeti.isCompactForCoproducts_sigma_iff`).
 
 In an `R`-linear category, power torsion of maps from a compact object passes to coproducts:
 if every map from `G` to each summand is killed by a power of `f`, so is every map from `G` into
@@ -310,24 +310,32 @@ theorem isCompactForCoproducts_zero [HasZeroObject C] :
     IsCompactForCoproducts (0 : C) :=
   isCompactForCoproducts_of_isZero (isZero_zero C)
 
-/-- A finite coproduct of compact objects is compact. -/
-theorem isCompactForCoproducts_sigma_of_finite {K : Type w} [Finite K] (Y : K → C)
-    [HasCoproduct Y] (hY : ∀ k, IsCompactForCoproducts (Y k)) : IsCompactForCoproducts (∐ Y) := by
+/-- A coproduct of compact objects is compact if only finitely many summands are nonzero.
+Only the given coproduct needs to exist, even if the category lacks finite coproducts. -/
+theorem isCompactForCoproducts_sigma_of_finite_support {K : Type w} (Y : K → C)
+    [HasCoproduct Y] (hs : {k | ¬ IsZero (Y k)}.Finite) (hY : ∀ k, IsCompactForCoproducts (Y k)) :
+    IsCompactForCoproducts (∐ Y) := by
   classical
-  let := Fintype.ofFinite K
   rw [isCompactForCoproducts_iff_surjective]
   intro J X _ g
   choose a ha using fun k ↦
     (isCompactForCoproducts_iff_surjective (Y k)).1 (hY k) J X (Sigma.ι Y k ≫ g)
-  refine ⟨∑ k, DirectSum.map (fun j ↦ Preadditive.leftComp (X j) (Sigma.π Y k)) (a k), ?_⟩
+  refine ⟨∑ k ∈ hs.toFinset,
+    DirectSum.map (fun j ↦ Preadditive.leftComp (X j) (Sigma.π Y k)) (a k), ?_⟩
   simp only [map_sum, sigmaComparisonAddHom_precomp, ha]
   apply Sigma.hom_ext
   intro k
-  rw [Preadditive.comp_sum, Finset.sum_eq_single k]
+  by_cases hk : IsZero (Y k)
+  · exact hk.eq_of_src _ _
+  rw [Preadditive.comp_sum, Finset.sum_eq_single_of_mem k (by simpa using hk)]
   · simp
   · intro i _ hi
     simp [← Category.assoc, Sigma.ι_π_of_ne Y hi.symm]
-  · simp
+
+/-- A finite coproduct of compact objects is compact. -/
+theorem isCompactForCoproducts_sigma_of_finite {K : Type w} [Finite K] (Y : K → C)
+    [HasCoproduct Y] (hY : ∀ k, IsCompactForCoproducts (Y k)) : IsCompactForCoproducts (∐ Y) :=
+  isCompactForCoproducts_sigma_of_finite_support Y (Set.toFinite _) hY
 
 /-- A small coproduct with infinitely many nonzero summands is noncompact. -/
 theorem not_isCompactForCoproducts_sigma {J : Type v} (X : J → C) [HasCoproduct X]
@@ -342,6 +350,18 @@ theorem not_isCompactForCoproducts_sigma {J : Type v} (X : J → C) [HasCoproduc
   simp only [a, IsCompactForCoproducts.sigmaComparisonAddEquiv_symm_apply,
     Category.id_comp] at hzero
   simpa using congrArg (Sigma.ι X j ≫ ·) hzero
+
+/-- A small coproduct is compact exactly when its summands are compact and only finitely
+many of them are nonzero. -/
+theorem isCompactForCoproducts_sigma_iff {J : Type v} (X : J → C) [HasCoproduct X] :
+    IsCompactForCoproducts (∐ X) ↔
+      {j | ¬ IsZero (X j)}.Finite ∧ ∀ j, IsCompactForCoproducts (X j) := by
+  classical
+  refine ⟨fun h ↦ ⟨?_, fun j ↦ ?_⟩,
+    fun ⟨hs, hX⟩ ↦ isCompactForCoproducts_sigma_of_finite_support X hs hX⟩
+  · by_contra hs
+    exact not_isCompactForCoproducts_sigma X hs h
+  · exact IsCompactForCoproducts.of_retract ⟨Sigma.ι X j, Sigma.π X j, by simp⟩ h
 
 section Torsion
 
