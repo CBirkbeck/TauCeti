@@ -106,6 +106,30 @@ theorem kernelFlow_def [MeasurableSpace X] (p : ℝ → X → ℝ) (ς : Measure
     kernelFlow p ς z = ∫ y, p z.2 (z.1 - y) ∂ς :=
   (rfl)
 
+/-- At times `0 < s < t` the Duhamel integrand is `p (t - s) (x - y) f (y, s)`. -/
+theorem duhamelIntegrand_of_mem {z : X × ℝ} {q : ℝ × X} (h : q.1 ∈ Ioo 0 z.2) (p : ℝ → X → ℝ)
+    (f : X × ℝ → ℝ) :
+    duhamelIntegrand p f z q = p (z.2 - q.1) (z.1 - q.2) * f (q.2, q.1) := by
+  rw [duhamelIntegrand_def, indicator_of_mem h]
+
+/-- The Duhamel integrand vanishes at times outside `(0, t)`. -/
+@[simp]
+theorem duhamelIntegrand_of_notMem {z : X × ℝ} {q : ℝ × X} (h : q.1 ∉ Ioo 0 z.2) (p : ℝ → X → ℝ)
+    (f : X × ℝ → ℝ) : duhamelIntegrand p f z q = 0 := by
+  rw [duhamelIntegrand_def, indicator_of_notMem h]
+
+/-- The Duhamel integrand is `0` at points `(x, t)` with `t ≤ 0`. -/
+theorem duhamelIntegrand_eq_zero_of_time_nonpos {z : X × ℝ} (hz : z.2 ≤ 0) (p : ℝ → X → ℝ)
+    (f : X × ℝ → ℝ) : duhamelIntegrand p f z = 0 := by
+  ext q
+  exact duhamelIntegrand_of_notMem (by simp [Ioo_eq_empty_of_le hz]) p f
+
+/-- The Duhamel integral is `0` at points `(x, t)` with `t ≤ 0`. -/
+theorem duhamelIntegral_eq_zero_of_time_nonpos {z : X × ℝ} (hz : z.2 ≤ 0) (p : ℝ → X → ℝ)
+    (f : X × ℝ → ℝ) : duhamelIntegral p f z = 0 := by
+  ext y
+  simp [duhamelIntegral_def, Ioo_eq_empty_of_le hz]
+
 /-- The flow of the unit mass at `y` is the kernel started from `y`. -/
 @[simp]
 theorem kernelFlow_dirac [MeasurableSpace X] [MeasurableSingletonClass X] (p : ℝ → X → ℝ)
@@ -136,7 +160,7 @@ theorem duhamelIntegral_eq_integral_duhamelIntegrand (p : ℝ → X → ℝ) (f 
 theorem duhamelIntegrand_const_mul (p : ℝ → X → ℝ) (c : ℝ) (f : X × ℝ → ℝ) (z : X × ℝ)
     (q : ℝ × X) :
     duhamelIntegrand p (fun z' ↦ c * f z') z q = c * duhamelIntegrand p f z q := by
-  by_cases h : q.1 ∈ Ioo 0 z.2 <;> simp [duhamelIntegrand_def, h, mul_left_comm]
+  by_cases h : q.1 ∈ Ioo 0 z.2 <;> simp [duhamelIntegrand_of_mem, h, mul_left_comm]
 
 theorem duhamelIntegral_const_mul (p : ℝ → X → ℝ) (c : ℝ) (f : X × ℝ → ℝ) (z : X × ℝ) (y : X) :
     duhamelIntegral p (fun z' ↦ c * f z') z y = c * duhamelIntegral p f z y := by
@@ -146,7 +170,16 @@ theorem duhamelIntegral_const_mul (p : ℝ → X → ℝ) (c : ℝ) (f : X × �
 theorem duhamelIntegrand_add (p : ℝ → X → ℝ) (f g : X × ℝ → ℝ) (z : X × ℝ) (q : ℝ × X) :
     duhamelIntegrand p (fun z' ↦ f z' + g z') z q =
       duhamelIntegrand p f z q + duhamelIntegrand p g z q := by
-  by_cases h : q.1 ∈ Ioo 0 z.2 <;> simp [duhamelIntegrand_def, h, mul_add]
+  by_cases h : q.1 ∈ Ioo 0 z.2 <;> simp [duhamelIntegrand_of_mem, h, mul_add]
+
+/-- The Duhamel integral is additive at the points where the integrals over time converge. -/
+theorem duhamelIntegral_add {f g : X × ℝ → ℝ} {z : X × ℝ} {y : X}
+    (hf : Integrable fun s ↦ duhamelIntegrand p f z (s, y))
+    (hg : Integrable fun s ↦ duhamelIntegrand p g z (s, y)) :
+    duhamelIntegral p (fun z' ↦ f z' + g z') z y =
+      duhamelIntegral p f z y + duhamelIntegral p g z y := by
+  simp only [duhamelIntegral_eq_integral_duhamelIntegrand, duhamelIntegrand_add]
+  exact integral_add hf hg
 
 end Defs
 
@@ -252,11 +285,11 @@ theorem ae_integrable_duhamelIntegrand [ρ.IsAddRightInvariant] {mΩ : Measurabl
   have hB (a : (ℝ × X) × Ω) :
       ∫⁻ z, ‖k z a‖ₑ ∂ρ.prod (volume.restrict (Ioc 0 T)) ≤ C * ENNReal.ofReal T := by
     rcases lt_or_ge a.1.1 0 with ha | ha
-    · simp [k, duhamelIntegrand_def, ha.not_gt]
+    · simp [k, ha.not_gt]
     · refine (lintegral_mono fun z ↦ ?_).trans (lintegral_indicator_eNorm_kernel_le hp hC ha a.1.2)
       by_cases h : a.1.1 ∈ Ioo 0 z.2
-      · simp [k, duhamelIntegrand_def, h, h.2]
-      · simp [k, duhamelIntegrand_def, h]
+      · simp [k, duhamelIntegrand_of_mem, h, h.2]
+      · simp [k, h]
   have hschur := lintegral_rpow_lintegral_mul_le (μ := ρ.prod (volume.restrict (Ioc 0 T)))
     (ν := ((volume : Measure ℝ).prod ρ).prod P) (k := fun z a ↦ ‖k z a‖ₑ) (g := fun a ↦ ‖v a‖ₑ)
     hk.eNorm.aemeasurable hv.1.eNorm le_rfl (A := ∞) (.of_forall fun _ ↦ le_top) (.of_forall hB)
@@ -271,8 +304,8 @@ theorem ae_integrable_duhamelIntegrand [ρ.IsAddRightInvariant] {mΩ : Measurabl
     ext a
     by_cases h : a.1.1 ∈ Ioo 0 z.2
     · have h' : a.1.1 ∈ Ioc 0 T := ⟨h.1, h.2.le.trans hzT.2⟩
-      simp [duhamelIntegrand_def, k, v, h, h']
-    · simp [duhamelIntegrand_def, k, h]
+      simp [duhamelIntegrand_of_mem, k, v, h, h']
+    · simp [k, h]
   rw [heq]
   exact ⟨(hk.comp measurable_prodMk_left).aestronglyMeasurable.mul hv.1,
     lt_of_eq_of_lt (lintegral_congr fun a ↦ eNorm_mul _ _) hz⟩
@@ -311,8 +344,8 @@ theorem duhamelIntegrand_congr_ae {f g : X × ℝ → ℝ}
   filter_upwards [h] with q hq
   by_cases hq' : q.1 ∈ Ioo 0 z.2
   · have : f (q.2, q.1) = g (q.2, q.1) := hq ⟨⟨hq'.1, hq'.2.le.trans hz⟩, mem_univ _⟩
-    simp [duhamelIntegrand_def, hq', this]
-  · simp [duhamelIntegrand_def, hq']
+    simp [duhamelIntegrand_of_mem, hq', this]
+  · simp [hq']
 
 end Integrable
 
@@ -358,8 +391,7 @@ theorem isWickIntegrand_duhamelIntegral [SFinite P] [ρ.IsAddRightInvariant] {C 
       ae_integrable_duhamelIntegrand hp hC hC' hv] with z hzu hzv
     filter_upwards [hzu.prod_left_ae, hzv.prod_left_ae] with ω hωu hωv
     filter_upwards [hωu.prod_left_ae, hωv.prod_left_ae] with y hyu hyv
-    simp only [duhamelIntegral_eq_integral_duhamelIntegrand, duhamelIntegrand_add]
-    exact integral_add hyu hyv
+    exact duhamelIntegral_add hyu hyv
 
 end IsWickIntegrand
 
@@ -426,13 +458,13 @@ theorem memLp_two_duhamelIntegrand_kernelFlow (hp : Measurable (Function.uncurry
         rw [← lintegral_indicator measurableSet_Ioo]
         refine lintegral_mono fun s ↦ ?_
         by_cases hs : s ∈ Ioo 0 z.2
-        · simp only [duhamelIntegrand_def, hs, indicator_of_mem]
+        · simp only [duhamelIntegrand_of_mem, hs, indicator_of_mem]
           rw [← eLpNorm_two_sq_eq_lintegral]
           · gcongr
             exact eLpNorm_mul_kernelFlow_le hp (hN s hs)
           · exact ((hp.comp (f := fun y ↦ (z.2 - s, z.1 - y)) (by fun_prop)).mul
               ((measurable_kernelFlow hp ς).comp (by fun_prop))).aestronglyMeasurable
-        · simp [duhamelIntegrand_def, hs]
+        · simp [hs]
     _ < ∞ := by
         have hsq (a : ℝ≥0∞) : (a ^ (1 / 2 : ℝ)) ^ 2 = a := by
           simpa using ENNReal.rpow_inv_natCast_pow two_ne_zero a

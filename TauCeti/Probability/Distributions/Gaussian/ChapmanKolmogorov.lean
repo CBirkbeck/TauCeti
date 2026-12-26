@@ -71,23 +71,6 @@ theorem integral_mul_gaussianPDFReal_mul_gaussianPDFReal (a b : ℝ) {v w : ℝ�
   simp_rw [gaussianPDFReal_mul_gaussianPDFReal, mul_left_comm _ (gaussianPDFReal a _ b)]
   rw [integral_const_mul, integral_mul_gaussianPDFReal _ (by positivity), mul_comm]
 
-/-- The square of a Gaussian density is a multiple of the density of half the variance:
-`p_v(a, x)² = (2 √(π v))⁻¹ p_{v/2}(a, x)`. For `v = 0` both sides are `0`. -/
-theorem sq_gaussianPDFReal (a x : ℝ) (v : ℝ≥0) :
-    gaussianPDFReal a v x ^ 2 = (2 * √(π * v))⁻¹ * gaussianPDFReal a (v / 2) x := by
-  simp only [gaussianPDFReal, NNReal.coe_div, NNReal.coe_ofNat]
-  have hconst : ((√(2 * π * v))⁻¹) ^ 2 = (2 * √(π * v))⁻¹ * (√(2 * π * (v / 2)))⁻¹ := by
-    rw [show 2 * π * ((v : ℝ) / 2) = π * v by ring, inv_pow, Real.sq_sqrt (by positivity),
-      ← mul_inv]
-    congr 1
-    linear_combination (-2) * Real.mul_self_sqrt (show 0 ≤ π * (v : ℝ) by positivity)
-  have hexp : rexp (-(x - a) ^ 2 / (2 * v)) ^ 2 = rexp (-(x - a) ^ 2 / (2 * (v / 2))) := by
-    rw [← Real.exp_natCast_mul]
-    congr 1
-    push_cast
-    ring
-  rw [mul_pow, hconst, hexp, mul_assoc]
-
 /-- The product of two Gaussian transition densities is square integrable in the intermediate
 point. -/
 theorem integrable_gaussianPDFReal_mul_gaussianPDFReal_sq (a b : ℝ) (v w : ℝ≥0) :

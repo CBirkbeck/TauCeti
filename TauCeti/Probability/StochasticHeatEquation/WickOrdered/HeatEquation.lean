@@ -132,7 +132,7 @@ theorem memLp_two_duhamelIntegral_kernelFlow_planarHeatKernel (α : ℝ) (ς : M
   rcases le_or_gt α 0 with hα | hα
   · simp [funext (duhamelIntegral_def _ _ z), planarHeatKernel_eq_zero_of_coeff_nonpos hα]
   rcases le_or_gt z.2 0 with hz | hz
-  · simp [funext (duhamelIntegral_def _ _ z), Ioo_eq_empty_of_le hz]
+  · simp [duhamelIntegral_eq_zero_of_time_nonpos hz]
   let A (c : ℝ) : ℝ≥0∞ := ENNReal.ofReal ((4 * π * c)⁻¹ * (√(π * (c * z.2)))⁻¹)
   let a (s : ℝ) : ℝ≥0∞ := ENNReal.ofReal (√(s * (z.2 - s)))⁻¹
   refine memLp_two_duhamelIntegral_kernelFlow (measurable_uncurry_planarHeatKernel α)
@@ -242,7 +242,7 @@ theorem memLp_two_duhamelIntegrand_kernelFlow_gaussianPDFReal (ς : Measure ℝ)
       (kernelFlow (fun t x ↦ gaussianPDFReal 0 t.toNNReal x) ς) z) 2
       ((volume : Measure ℝ).prod (volume : Measure ℝ)) := by
   rcases le_or_gt z.2 0 with hz | hz
-  · simp [funext (duhamelIntegrand_def _ _ z), Ioo_eq_empty_of_le hz]
+  · simp [duhamelIntegrand_eq_zero_of_time_nonpos hz]
   refine memLp_two_duhamelIntegrand_kernelFlow
     (Probability.measurable_uncurry_gaussianPDFReal_toNNReal 0)
     (fun s hs w ↦ by
