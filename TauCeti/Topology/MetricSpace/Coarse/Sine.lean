@@ -16,7 +16,7 @@ import Mathlib.Tactic.Linarith
 
 The map `t ↦ t + sin t` stays within distance one of the identity. The displacements at
 opposite extrema of sine give sharp additive error two at multiplicative constant one.
-At small scales the derivative vanishes at π, ruling out any purely multiplicative bound.
+At small scales the derivative vanishes at π, ruling out any purely multiplicative lower bound.
 -/
 
 public section
@@ -27,7 +27,7 @@ namespace Metric
 
 /-- At multiplicative constant one, the optimal additive error for the sine perturbation
 of the identity is two. -/
-theorem quasiIsometricEmbeddingWith_one_add_sin_iff {C : ℝ} :
+theorem quasiIsometricEmbeddingWith_one_id_add_sin_iff {C : ℝ} :
     QuasiIsometricEmbeddingWith 1 C (fun t : ℝ ↦ t + sin t) ↔ 2 ≤ C := by
   constructor
   · intro h
@@ -36,15 +36,11 @@ theorem quasiIsometricEmbeddingWith_one_add_sin_iff {C : ℝ} :
       abs_of_pos (show 0 < π / 2 + π / 2 by linarith [pi_pos])] at h'
     linarith [le_abs_self (π / 2 + 1 - (-(π / 2) + -1))]
   · intro h
-    have hd (x : ℝ) : dist (x + sin x) x ≤ 1 := by
-      simpa only [Real.dist_eq, add_sub_cancel_left] using abs_sin_le_one x
-    refine ⟨⟨le_rfl, by linarith, fun x y ↦ ?_⟩, fun x y ↦ ?_⟩
-    · linarith [dist_triangle4 (x + sin x) x y (y + sin y), hd x, hd y, dist_comm y (y + sin y)]
-    · rw [inv_one, one_mul]
-      linarith [dist_triangle4 x (x + sin x) (y + sin y) y, hd x, hd y, dist_comm x (x + sin x)]
+    exact (isometry_id.quasiIsometricEmbeddingWith.of_closeWith closeWith_id_add_sin
+      zero_le_one).weaken le_rfl (by linarith)
 
 /-- No multiplicative constant alone makes the sine perturbation a quasi-geodesic. -/
-theorem not_quasiIsometricEmbeddingWith_add_sin_zero (L : ℝ) :
+theorem not_quasiIsometricEmbeddingWith_zero_id_add_sin (L : ℝ) :
     ¬ QuasiIsometricEmbeddingWith L 0 (fun t : ℝ ↦ t + sin t) := by
   intro h
   have hd : HasDerivAt (fun t : ℝ ↦ t + sin t) 0 π := by
