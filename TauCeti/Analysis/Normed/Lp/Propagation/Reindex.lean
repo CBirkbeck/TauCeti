@@ -48,12 +48,7 @@ value of the exponent. The power is taken in the group of linear isometries. -/
 theorem propagation_lpCongrLeft_addLeft_zpow (k : ℤ) :
     propagation ((lpCongrLeft p 𝕜 E (Equiv.addLeft (1 : ℤ))) ^ k :
       lp (fun _ : ℤ ↦ E) p →L[𝕜] _) = k.natAbs := by
-  have h (n : ℤ) : Equiv.addLeft n =
-      MulAction.toPermHom (Multiplicative ℤ) ℤ (.ofAdd n) := by
-    ext
-    rfl
-  rw [← lpCongrLeft_zpow, h, ← map_zpow, ← ofAdd_zsmul, zsmul_eq_mul, mul_one,
-    ← h, propagation_lpCongrLeft]
+  rw [← lpCongrLeft_zpow, Equiv.zsmul_addLeft, propagation_lpCongrLeft]
   simp [eDist_nnDist, nnDist_eq_nnNorm_sub, ← NNReal.natCast_natAbs]
 
 end ContinuousLinearMap

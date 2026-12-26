@@ -222,14 +222,22 @@ namespace LinearIsometryEquiv
 variable (p : ℝ≥0∞) [Fact (1 ≤ p)] (𝕜 E : Type*) [NormedRing 𝕜]
   [NormedAddCommGroup E] [Module 𝕜 E] [IsBoundedSMul 𝕜 E] {X : Type*}
 
+-- The natural action of the permutation group sends each point to its image.
+private theorem leftTranslation_perm (e : Equiv.Perm X) :
+    lp.leftTranslation p 𝕜 (X := X) (E := E) e = lpCongrLeft p 𝕜 E e := by
+  rw [lp.leftTranslation_eq_lpCongrLeft]
+  exact congrArg (lpCongrLeft p 𝕜 E) (Equiv.ext fun x ↦ Equiv.Perm.smul_def e x)
+
 /-- Reindexing by a product of permutations composes the two isometries. -/
 theorem lpCongrLeft_mul (e f : Equiv.Perm X) :
-    lpCongrLeft p 𝕜 E (e * f) = lpCongrLeft p 𝕜 E e * lpCongrLeft p 𝕜 E f :=
-  map_mul (lp.leftTranslation p 𝕜 (X := X) (E := E)) e f
+    lpCongrLeft p 𝕜 E (e * f) = lpCongrLeft p 𝕜 E e * lpCongrLeft p 𝕜 E f := by
+  simpa only [leftTranslation_perm] using
+    map_mul (lp.leftTranslation p 𝕜 (X := X) (E := E)) e f
 
 /-- Reindexing by an integer power gives the same power of the isometry. -/
 theorem lpCongrLeft_zpow (e : Equiv.Perm X) (k : ℤ) :
-    lpCongrLeft p 𝕜 E (e ^ k) = lpCongrLeft p 𝕜 E e ^ k :=
-  map_zpow (lp.leftTranslation p 𝕜 (X := X) (E := E)) e k
+    lpCongrLeft p 𝕜 E (e ^ k) = lpCongrLeft p 𝕜 E e ^ k := by
+  simpa only [leftTranslation_perm] using
+    map_zpow (lp.leftTranslation p 𝕜 (X := X) (E := E)) e k
 
 end LinearIsometryEquiv
