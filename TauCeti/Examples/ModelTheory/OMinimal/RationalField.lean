@@ -5,11 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Data.Rat.Cast.Order
+public import Mathlib.Algebra.Order.Ring.Rat
 public import Mathlib.ModelTheory.Algebra.Ring.Basic
 public import Mathlib.ModelTheory.Definability
 public import TauCeti.ModelTheory.OMinimal.Basic
-import Mathlib.NumberTheory.Real.Irrational
+import TauCeti.Data.Rat.Lemmas
 import TauCeti.ModelTheory.OMinimal.OneVariable
 import TauCeti.ModelTheory.OMinimal.Semialgebraic
 
@@ -28,20 +28,6 @@ open FirstOrder Set
 
 namespace TauCeti.OMinimalStructure
 
-/-- In `ℚ` the set `{x | x ^ 2 < 2}` has no least upper bound. -/
-private theorem not_isLUB_setOf_sq_lt_two (s : ℚ) : ¬ IsLUB {x : ℚ | x ^ 2 < 2} s := by
-  intro hs
-  have hs0 : 0 ≤ s := hs.1 (by norm_num : (0 : ℚ) ^ 2 < 2)
-  rcases lt_trichotomy (s ^ 2) 2 with h | h | h
-  · obtain ⟨q, hq, hsq, hq2⟩ := exists_rat_pow_btwn two_ne_zero h two_pos
-    exact (lt_of_pow_lt_pow_left₀ 2 hq.le (by simpa using hsq)).not_ge (hs.1 (by simpa using hq2))
-  · refine irrational_sqrt_two ⟨s, ?_⟩
-    rw [eq_comm, Real.sqrt_eq_iff_eq_sq zero_le_two (by exact_mod_cast hs0)]
-    exact_mod_cast h.symm
-  · obtain ⟨q, hq, h2q, hqs⟩ := exists_rat_pow_btwn two_ne_zero h (two_pos.trans h)
-    refine (lt_of_pow_lt_pow_left₀ 2 hs0 (by simpa using hqs)).not_ge (hs.2 fun x hx => ?_)
-    exact (lt_of_pow_lt_pow_left₀ 2 hq.le (hx.trans (by simpa using h2q))).le
-
 /-- No o-minimal structure on `ℚ` has both a definable addition and a definable multiplication. -/
 theorem not_definable_add_and_definable_mul_rat (S : OMinimalStructure ℚ) :
     ¬ (S.Definable 3 {x | x 2 = x 0 + x 1} ∧ S.Definable 3 {x | x 2 = x 0 * x 1}) := by
@@ -52,7 +38,7 @@ theorem not_definable_add_and_definable_mul_rat (S : OMinimalStructure ℚ) :
     simp
   obtain ⟨s, hs⟩ := hdef.exists_isLUB ⟨0, by simp⟩
     ⟨2, fun x (hx : x ^ 2 < 2) => by nlinarith⟩
-  exact not_isLUB_setOf_sq_lt_two s hs
+  exact Rat.not_isLUB_setOf_sq_lt_two s hs
 
 /-- **The field `ℚ` is not o-minimal.** No o-minimal structure on `ℚ` contains all the sets
 definable with parameters in the language of rings. -/

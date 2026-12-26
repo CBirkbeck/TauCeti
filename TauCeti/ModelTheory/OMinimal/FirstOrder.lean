@@ -37,7 +37,11 @@ sets and functions is `S`-definable. In particular `S` is `ofFirstOrder` of the 
 * `TauCeti.OMinimalStructure.definable_setOf_realize`: first-order formulas in definable sets and
   functions define definable sets.
 * `TauCeti.OMinimalStructure.definable_of_setDefinable`: if the symbols of `L` are interpreted by
-  definable sets and functions, every set definable in `L` with parameters is definable.
+  definable sets and functions, every set definable in `L` with parameters is definable. The same
+  holds for functions and maps (`TauCeti.OMinimalStructure.definableFunOn_univ_of_definableFun`,
+  `TauCeti.OMinimalStructure.definableMapOn_univ_of_definableMap`).
+* `TauCeti.exists_oMinimalStructure_definable_iff`: the sets definable with
+  parameters in a suitable first-order structure are the definable sets of an o-minimal structure.
 * `TauCeti.OMinimalStructure.definable_ofFirstOrder_iff`,
   `TauCeti.OMinimalStructure.definableFunOn_univ_ofFirstOrder_iff`,
   `TauCeti.OMinimalStructure.definableMapOn_univ_ofFirstOrder_iff`: the definable sets, functions
@@ -57,7 +61,9 @@ public section
 
 open FirstOrder FirstOrder.Language Set
 
-namespace TauCeti.OMinimalStructure
+namespace TauCeti
+
+namespace OMinimalStructure
 
 variable {R : Type*} [LinearOrder R] {L : Language} [L.Structure R]
 
@@ -132,6 +138,20 @@ theorem definable_of_setDefinable {A : Set R} {n : ℕ} {s : Set (Fin n → R)}
   refine iff_of_eq (congrArg₂ (BoundedFormula.Realize φ) (funext ?_) (Subsingleton.elim _ _))
   rintro (a | i) <;> simp
 
+/-- If the symbols of `L` are interpreted by definable sets and functions of the o-minimal structure
+`S`, then every function `Rᵐ → R` definable in `L` with parameters is definable in `S`. -/
+theorem definableFunOn_univ_of_definableFun {A : Set R} {f : (Fin m → R) → R}
+    (hf : A.DefinableFun L f) : S.DefinableFunOn f univ := by
+  simpa [definableFunOn_iff_tail] using
+    definable_of_setDefinable hfun hrel (definableFun_iff_definable_setOf_eq_tail.1 hf)
+
+/-- If the symbols of `L` are interpreted by definable sets and functions of the o-minimal structure
+`S`, then every map `Rᵐ → Rᵏ` definable in `L` with parameters is definable in `S`. -/
+theorem definableMapOn_univ_of_definableMap {A : Set R} {k : ℕ} {f : (Fin m → R) → Fin k → R}
+    (hf : A.DefinableMap L f) : S.DefinableMapOn f univ :=
+  (definableMapOn_iff_forall_definableFunOn (S.definable_univ m)).2 fun i =>
+    definableFunOn_univ_of_definableFun hfun hrel (hf i)
+
 end Realize
 
 /-! ### The o-minimal structure of a first-order structure -/
@@ -173,15 +193,7 @@ parameters. -/
 @[simp]
 theorem definableFunOn_univ_ofFirstOrder_iff {f : (Fin m → R) → R} :
     (ofFirstOrder L hlt hone).DefinableFunOn f univ ↔ (univ : Set R).DefinableFun L f := by
-  rw [definableFunOn_iff_tail, definable_ofFirstOrder_iff, DefinableFun]
-  -- The two graphs differ by the identification `Fin (m + 1) ≃ Option (Fin m)`.
-  constructor <;> intro h
-  · convert h.preimage_comp (finSuccEquiv m) using 1
-    ext z
-    simp [Function.tupleGraph, Fin.tail_def, Function.comp_def, eq_comm]
-  · convert h.preimage_comp (finSuccEquiv m).symm using 1
-    ext z
-    simp [Function.tupleGraph, Fin.tail_def, Function.comp_def, eq_comm]
+  simp [definableFunOn_iff_tail, definableFun_iff_definable_setOf_eq_tail]
 
 /-- The maps `Rᵐ → Rᵏ` definable in `ofFirstOrder L` are those definable in `L` with parameters. -/
 @[simp]
@@ -240,14 +252,46 @@ theorem definable_iff_setDefinable_language (A : Set R) :
   · obtain ⟨s, hs, rfl⟩ := exists_relationSymbol_eq r
     simpa using hs
 
+/-- The functions `Rᵐ → R` definable in `S` are those definable in the language of the definable
+sets of `S`, with parameters from any `A ⊆ R`. -/
+theorem definableFunOn_univ_iff_definableFun_language (A : Set R) {f : (Fin n → R) → R} :
+    S.DefinableFunOn f univ ↔ A.DefinableFun S.language f := by
+  simp [definableFunOn_iff_tail, definableFun_iff_definable_setOf_eq_tail,
+    definable_iff_setDefinable_language A]
+
+/-- The maps `Rᵐ → Rᵏ` definable in `S` are those definable in the language of the definable sets of
+`S`, with parameters from any `A ⊆ R`. -/
+theorem definableMapOn_univ_iff_definableMap_language (A : Set R) {k : ℕ}
+    {f : (Fin n → R) → Fin k → R} :
+    S.DefinableMapOn f univ ↔ A.DefinableMap S.language f := by
+  simp [definableMapOn_iff_forall_definableFunOn, DefinableMap,
+    definableFunOn_univ_iff_definableFun_language A]
+
 /-- Every o-minimal structure arises from a first-order structure, namely from the language of its
 definable sets. -/
+@[simp]
 theorem ofFirstOrder_language :
-    ofFirstOrder S.language ((definable_iff_setDefinable_language univ).1 (S.definable_setOf_lt 0 1))
-      (fun _ hs => S.definable_one_iff.1 ((definable_iff_setDefinable_language univ).2 hs)) = S := by
+    ofFirstOrder S.language
+      ((definable_iff_setDefinable_language univ).1 (S.definable_setOf_lt 0 1))
+      (fun _ hs => S.definable_one_iff.1 ((definable_iff_setDefinable_language univ).2 hs)) =
+      S := by
   ext n s
   rw [definable_ofFirstOrder_iff, ← definable_iff_setDefinable_language]
 
 end Language
 
-end TauCeti.OMinimalStructure
+end OMinimalStructure
+
+/-- If the strict order of `R` is definable with parameters in the `L`-structure `R`, and every
+subset of `R¹` definable with parameters is a finite union of points and open intervals, then there
+is an o-minimal structure on `R` whose definable sets are those definable with parameters. -/
+theorem exists_oMinimalStructure_definable_iff {R : Type*} [LinearOrder R] (L : Language)
+    [L.Structure R] (hlt : (univ : Set R).Definable L {x : Fin 2 → R | x 0 < x 1})
+    (hone : ∀ s : Set (Fin 1 → R), (univ : Set R).Definable L s →
+      ∃ (F : Finset R) (J : Finset (WithBot R × WithTop R)),
+        s = {x | x 0 ∈ F ∨ ∃ p ∈ J, p.1 < (x 0 : WithBot R) ∧ (x 0 : WithTop R) < p.2}) :
+    ∃ S : OMinimalStructure R, ∀ (n : ℕ) (s : Set (Fin n → R)),
+      S.Definable n s ↔ (univ : Set R).Definable L s :=
+  ⟨.ofFirstOrder L hlt hone, fun _ _ => OMinimalStructure.definable_ofFirstOrder_iff⟩
+
+end TauCeti
