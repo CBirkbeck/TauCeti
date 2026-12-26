@@ -32,7 +32,7 @@ intermediate point.
   `TauCeti.Probability.lintegral_eNorm_gaussianPDFReal_mul_gaussianPDFReal_sq_le`, a bound for it
   that does not depend on `a` and `b`; for the variances `c s` and `c (t - s)`, `0 < s < t`, it is a
   multiple of `(s (t - s))^(-1/2)`
-  (`TauCeti.Probability.lintegral_eNorm_gaussianPDFReal_mul_gaussianPDFReal_sq_le_of_mem_Ioo`).
+  (`TauCeti.Probability.lintegral_eNorm_gaussianPDFReal_sub_mul_gaussianPDFReal_sub_sq_le`).
 -/
 
 public section
@@ -114,16 +114,21 @@ theorem lintegral_eNorm_gaussianPDFReal_mul_gaussianPDFReal_sq_le (a b : ℝ) (v
   ring
 
 /-- The heat kernel form of
-`TauCeti.Probability.lintegral_eNorm_gaussianPDFReal_mul_gaussianPDFReal_sq_le`: for `0 < s < t`,
-the square integral over the intermediate point of the product of the centred densities of variances
-`c (t - s)` and `c s` is at most a constant times `(s (t - s))^(-1/2)`. -/
-theorem lintegral_eNorm_gaussianPDFReal_mul_gaussianPDFReal_sq_le_of_mem_Ioo {c s t : ℝ}
-    (hc : 0 < c) (hs : s ∈ Set.Ioo 0 t) (x w : ℝ) :
+`TauCeti.Probability.lintegral_eNorm_gaussianPDFReal_mul_gaussianPDFReal_sq_le`: the square
+integral over the intermediate point of the product of the centred densities of variances
+`c (t - s)` and `c s` is at most a constant times `(s (t - s))^(-1/2)`. Unless `0 < s < t` one of
+the variances is `0`, and both sides are `0`. -/
+theorem lintegral_eNorm_gaussianPDFReal_sub_mul_gaussianPDFReal_sub_sq_le {c : ℝ}
+    (hc : 0 < c) (s t x w : ℝ) :
     ∫⁻ y, ‖gaussianPDFReal 0 (c * (t - s)).toNNReal (x - y) *
         gaussianPDFReal 0 (c * s).toNNReal (y - w)‖ₑ ^ 2 ≤
       ENNReal.ofReal ((4 * π * c)⁻¹ * (√(π * (c * t)))⁻¹) *
         ENNReal.ofReal (√(s * (t - s)))⁻¹ := by
-  have hs' : 0 < t - s := sub_pos.2 hs.2
+  rcases le_or_gt s 0 with hs | hs
+  · simp [toNNReal_of_nonpos (mul_nonpos_of_nonneg_of_nonpos hc.le hs)]
+  rcases le_or_gt t s with hs' | hs'
+  · simp [toNNReal_of_nonpos (mul_nonpos_of_nonneg_of_nonpos hc.le (sub_nonpos.2 hs'))]
+  replace hs' : 0 < t - s := sub_pos.2 hs'
   have h (y : ℝ) : gaussianPDFReal 0 (c * (t - s)).toNNReal (x - y) *
         gaussianPDFReal 0 (c * s).toNNReal (y - w) =
       gaussianPDFReal w (c * s).toNNReal y * gaussianPDFReal y (c * (t - s)).toNNReal x := by
@@ -134,7 +139,7 @@ theorem lintegral_eNorm_gaussianPDFReal_mul_gaussianPDFReal_sq_le_of_mem_Ioo {c 
     rw [show c * s * (c * (t - s)) = c ^ 2 * (s * (t - s)) by ring, Real.sqrt_sq_mul,
       abs_of_pos hc]
   refine (lintegral_eNorm_gaussianPDFReal_mul_gaussianPDFReal_sq_le _ _ _ _).trans_eq ?_
-  rw [← ENNReal.ofReal_mul (by positivity), coe_toNNReal _ (mul_pos hc hs.1).le,
+  rw [← ENNReal.ofReal_mul (by positivity), coe_toNNReal _ (mul_pos hc hs).le,
     coe_toNNReal _ (mul_pos hc hs').le, hsqrt, ← mul_add, add_sub_cancel]
   congr 1
   ring

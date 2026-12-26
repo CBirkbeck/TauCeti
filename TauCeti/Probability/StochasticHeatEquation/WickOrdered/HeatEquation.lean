@@ -136,7 +136,7 @@ theorem memLp_two_duhamelIntegral_kernelFlow_planarHeatKernel (α : ℝ) (ς : M
   let A (c : ℝ) : ℝ≥0∞ := ENNReal.ofReal ((4 * π * c)⁻¹ * (√(π * (c * z.2)))⁻¹)
   let a (s : ℝ) : ℝ≥0∞ := ENNReal.ofReal (√(s * (z.2 - s)))⁻¹
   refine memLp_two_duhamelIntegral_kernelFlow (measurable_uncurry_planarHeatKernel α)
-    (N := fun s ↦ A α * a s * (A 1 * a s)) (fun s hs w ↦ ?_) ?_
+    (N := fun s ↦ A α * a s * (A 1 * a s)) (fun s _ w ↦ ?_) ?_
   · have hm (c x w : ℝ) : Measurable fun y ↦
         ‖gaussianPDFReal 0 (c * (z.2 - s)).toNNReal (x - y) *
           gaussianPDFReal 0 (c * s).toNNReal (y - w)‖ₑ ^ 2 :=
@@ -153,9 +153,9 @@ theorem memLp_two_duhamelIntegral_kernelFlow_planarHeatKernel (α : ℝ) (ς : M
     simp only [h]
     rw [Measure.volume_eq_prod, lintegral_prod_mul (hm _ _ _).aemeasurable (hm _ _ _).aemeasurable]
     exact mul_le_mul'
-      (Probability.lintegral_eNorm_gaussianPDFReal_mul_gaussianPDFReal_sq_le_of_mem_Ioo hα hs _ _)
-      (Probability.lintegral_eNorm_gaussianPDFReal_mul_gaussianPDFReal_sq_le_of_mem_Ioo
-        one_pos hs _ _)
+      (Probability.lintegral_eNorm_gaussianPDFReal_sub_mul_gaussianPDFReal_sub_sq_le hα _ _ _ _)
+      (Probability.lintegral_eNorm_gaussianPDFReal_sub_mul_gaussianPDFReal_sub_sq_le
+        one_pos _ _ _ _)
   · -- The square root of the bound is a constant times the arcsine weight.
     have h (s : ℝ) : (A α * a s * (A 1 * a s)) ^ (1 / 2 : ℝ) = (A α * A 1) ^ (1 / 2 : ℝ) * a s := by
       rw [mul_mul_mul_comm, ENNReal.mul_rpow_of_nonneg _ _ (by norm_num), ← sq (a s),
@@ -245,10 +245,10 @@ theorem memLp_two_duhamelIntegrand_kernelFlow_gaussianPDFReal (ς : Measure ℝ)
   · simp [duhamelIntegrand_eq_zero_of_time_nonpos hz]
   refine memLp_two_duhamelIntegrand_kernelFlow
     (Probability.measurable_uncurry_gaussianPDFReal_toNNReal 0)
-    (fun s hs w ↦ by
+    (fun s _ w ↦ by
       simpa only [one_mul] using
-        Probability.lintegral_eNorm_gaussianPDFReal_mul_gaussianPDFReal_sq_le_of_mem_Ioo
-          one_pos hs z.1 w) ?_
+        Probability.lintegral_eNorm_gaussianPDFReal_sub_mul_gaussianPDFReal_sub_sq_le
+          one_pos s z.2 z.1 w) ?_
   have harc := lintegral_Ioo_inv_sqrt_sub_mul_sub hz
   simp only [sub_zero] at harc
   rw [lintegral_const_mul' _ _ (by finiteness), harc]
