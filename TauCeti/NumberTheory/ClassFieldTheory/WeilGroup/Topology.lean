@@ -57,6 +57,8 @@ topologies; the description used here needs no choice.
   injection with dense image.
 * `TauCeti.ClassFieldTheory.continuous_weilDegree`: the degree `W_K → ℤ` is continuous, so the exact
   sequence `1 → I_K → W_K → ℤ → 1` is one of topological groups.
+* `TauCeti.ClassFieldTheory.exists_normal_isOpen_le_ker_weilDegree`: the open normal subgroups of
+  `W_K` that lie in inertia form a basis of neighbourhoods of `1`.
 * `TauCeti.ClassFieldTheory.isCompact_ker_weilDegree`: the kernel of the degree is compact.
 * `TauCeti.ClassFieldTheory.finite_image_ker_weilDegree`: a homomorphism from `W_K` with open kernel
   has finite inertia image.
@@ -161,6 +163,27 @@ theorem exists_openSubgroup_forall_iff_inertia {p : WeilGroup K → Prop} :
       ∃ U : OpenSubgroup (inertiaSubgroup K), ∀ σ ∈ U, p (inertiaToWeil K σ) :=
   (inertiaToWeil K).exists_openSubgroup_forall_iff (isOpenEmbedding_inertiaToWeil K).continuous
     (isOpenEmbedding_inertiaToWeil K).isOpenMap
+
+variable {K} in
+/-- **Small open normal subgroups.** Each neighbourhood of `1` in the Weil group contains an open
+normal subgroup of the Weil group that lies in inertia, the kernel of the degree. -/
+theorem exists_normal_isOpen_le_ker_weilDegree {U : Set (WeilGroup K)} (hU : U ∈ 𝓝 1) :
+    ∃ N : Subgroup (WeilGroup K), N.Normal ∧ IsOpen (N : Set (WeilGroup K)) ∧
+      N ≤ (weilDegree K).ker ∧ (N : Set (WeilGroup K)) ⊆ U := by
+  rw [(isEmbedding_weilToAbsolute_prod_weilDegree K).nhds_eq_comap, map_one, Prod.one_eq_mk,
+    nhds_prod_eq, nhds_discrete (Multiplicative ℤ), Filter.mem_comap] at hU
+  obtain ⟨V, hV, hVU⟩ := hU
+  rw [Filter.prod_pure, Filter.mem_map] at hV
+  obtain ⟨N, hN⟩ := ProfiniteGrp.exist_openNormalSubgroup_sub_open_nhds_of_one
+    isOpen_interior (mem_interior_iff_mem_nhds.2 hV)
+  refine ⟨N.toSubgroup.comap (weilToAbsolute K) ⊓ (weilDegree K).ker, inferInstance,
+    (N.isOpen'.preimage (continuous_weilToAbsolute K)).inter
+      ((continuous_weilDegree K).isOpen_preimage {1} (isOpen_discrete _)), inf_le_right, ?_⟩
+  rintro w ⟨hw, hw1⟩
+  have hwV := interior_subset (hN hw)
+  refine hVU ?_
+  rw [Set.mem_preimage, MonoidHom.prod_apply, MonoidHom.mem_ker.1 hw1]
+  exact hwV
 
 /-- **The characterization of the Weil topology, second half: uniqueness.** The Weil topology
 is the only topology on `W_K` with continuous left translations, and so the only group topology, in

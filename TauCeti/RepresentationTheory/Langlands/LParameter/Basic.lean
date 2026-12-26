@@ -7,6 +7,11 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.CondensedFamily
 public import TauCeti.GroupTheory.CrossedCocycle.Splitting
+public import TauCeti.Topology.Algebra.Group.Profinite.UnitProOrder
+import TauCeti.GroupTheory.CrossedCocycle.FiniteWildRamification
+import TauCeti.GroupTheory.CrossedCocycle.Inflation
+import TauCeti.Topology.Algebra.Group.LocallyConstant
+import TauCeti.Topology.Algebra.Ring.Compact
 
 /-!
 # L-parameters with relatively discrete coefficients
@@ -48,6 +53,9 @@ that the two definitions agree.
   lift.
 * `TauCeti.LParameter.isLocallyConstant`: if `H` is of finite type and each element of `A` has an
   open annihilator in `R`, every L-parameter of a locally compact group is locally constant.
+* `TauCeti.LParameter.isLocallyConstant_of_hasUnitProOrder`: if `R` is a noetherian profinite ring
+  and `H` is of finite type, every L-parameter of a group with a compact open subgroup of invertible
+  pro-order is locally constant.
 
 ## References
 
@@ -360,5 +368,29 @@ theorem LParameter.isLocallyConstant [ContinuousAdd R] {ρ : Q →* Aut H} {η :
     (hA : ∀ a : A, IsOpen (Ideal.torsionOf R A a : Set R))
     (φ : LParameter ρ η A) : IsLocallyConstant φ :=
   (isCondensedFamily_iff_isLocallyConstant_of_isOpen_torsionOf hA).1 φ.isCondensedFamily
+
+/-- **L-parameters of a group with a compact open subgroup of invertible pro-order are locally
+constant.** Let `R` be a compact Hausdorff noetherian ring, for instance `ℤ_ℓ`, and let `H` be of
+finite type. Let `P` be a compact open subgroup whose pro-order is invertible in `R`, for instance a
+pro-`p` group with `p ≠ ℓ`. There is no condition on the algebra `A`. -/
+theorem LParameter.isLocallyConstant_of_hasUnitProOrder [IsTopologicalRing R] [CompactSpace R]
+    [T2Space R] [IsNoetherianRing R] [Algebra.FiniteType R H] [SeparatelyContinuousMul Γ]
+    [DiscreteTopology Q] {ρ : Q →* Aut H} {η : Γ →ₜ* Q} {P : Subgroup Γ}
+    (hPo : IsOpen (P : Set Γ)) (hPc : IsCompact (P : Set Γ)) (hP : HasUnitProOrder R P)
+    (φ : LParameter ρ η A) : IsLocallyConstant φ := by
+  have := isCompact_iff_compactSpace.1 hPc
+  have hη : IsOpen ((η : Γ →* Q).ker : Set Γ) := (isOpen_discrete {1}).preimage η.continuous
+  have hcut := (CrossedCocycle.isOpen_wildCutoff_subgroupOf_iff_forall_fgContinuous
+    (c := φ.toCrossedCocycle) (IsNoetherianRing.isAdic_jacobson R) le_rfl hPc hP
+    (hη.preimage continuous_subtypeVal)).2 fun h ↦ by
+      simpa using fgContinuousOnCompacts_iff_fgContinuous.1
+        (isCondensedFamily_iff.1 (φ.isCondensedFamily.comp continuous_subtypeVal) h)
+  have hopen : IsOpen ((φ.toCrossedCocycle.wildCutoff P : Subgroup Γ) : Set Γ) := by
+    rw [← Subgroup.map_subgroupOf_eq_of_le CrossedCocycle.wildCutoff_le_left, Subgroup.coe_map]
+    exact hPo.isOpenMap_subtypeVal _ hcut
+  exact isLocallyConstant_of_isOpen_rightTranslationStabilizer <| Subgroup.isOpen_mono
+    (fun _ hp ↦ mem_rightTranslationStabilizer.2 fun γ ↦
+      CrossedCocycle.apply_mul_of_mem (c := φ.toCrossedCocycle)
+        (fun _ ↦ CrossedCocycle.apply_eq_one_of_mem_wildCutoff) γ hp) hopen
 
 end TauCeti

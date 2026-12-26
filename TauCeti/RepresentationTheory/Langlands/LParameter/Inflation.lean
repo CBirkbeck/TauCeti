@@ -1,0 +1,91 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.GroupTheory.CrossedCocycle.Inflation
+public import TauCeti.RepresentationTheory.Langlands.LParameter.Basic
+
+/-!
+# L-parameters that are trivial on an open normal subgroup
+
+Let `Γ` be a topological group with a continuous homomorphism `η` to a discrete group `Q` that acts
+on an affine group `G`, and let `N` be an open normal subgroup of `Γ` on which the action is
+trivial. The quotient `Γ ⧸ N` is discrete, so there is no continuity condition on its crossed
+cocycles. Hence the L-parameters of `Γ` that are trivial on `N` are the crossed cocycles of the
+abstract group `Γ ⧸ N`, by inflation. This is compatible with change of coefficients and with gauge.
+
+As in `TauCeti/GroupTheory/CrossedCocycle/Inflation.lean`, the action `ρ'` of `Γ ⧸ N` is given with
+a hypothesis that it induces the action of `Γ`.
+
+## Main definitions
+
+* `TauCeti.LParameter.inflateEquiv`: the bijection.
+
+## References
+
+* L. Fargues and P. Scholze, *Geometrization of the local Langlands correspondence*, proof of
+  Theorem VIII.1.3.
+-/
+
+public section
+
+open CategoryTheory WithConv
+open TauCeti.CommHopfAlgCat (pointsAction mapValue_pointsAction)
+
+namespace TauCeti.LParameter
+
+variable {R : Type*} [CommRing R] [TopologicalSpace R] {H : _root_.CommHopfAlgCat R}
+  {Γ Q : Type*} [Group Γ] [TopologicalSpace Γ] [Group Q] [TopologicalSpace Q]
+  {A B : Type*} [CommRing A] [Algebra R A] [CommRing B] [Algebra R B] {ρ : Q →* Aut H}
+  {η : Γ →ₜ* Q} {N : Subgroup Γ} [N.Normal] {ρ' : Γ ⧸ N →* Aut H}
+
+omit [TopologicalSpace R] in
+private theorem pointsAction_mk (hρ : ∀ γ : Γ, ρ' γ = ρ (η γ)) (γ : Γ) :
+    pointsAction ρ' A γ = (pointsAction ρ A).comp (η : Γ →* Q) γ := by
+  ext x h
+  simp [hρ]
+
+variable [SeparatelyContinuousMul Γ] (hN : IsOpen (N : Set Γ)) (hρ : ∀ γ : Γ, ρ' γ = ρ (η γ))
+
+/-- **L-parameters trivial on an open normal subgroup.** Inflation is a bijection from the crossed
+cocycles of the abstract group `Γ ⧸ N` onto the L-parameters of `Γ` that are trivial on the open
+normal subgroup `N`. The action `ρ'` of `Γ ⧸ N` induces the action of `Γ`. -/
+noncomputable def inflateEquiv :
+    CrossedCocycle (pointsAction ρ' A) ≃ {φ : LParameter ρ η A // ∀ γ ∈ N, φ γ = 1} where
+  toFun d := ⟨⟨d.inflate (pointsAction_mk hρ), .of_isLocallyConstant <| by
+      have : DiscreteTopology (Γ ⧸ N) := QuotientGroup.discreteTopology hN
+      have h : d.inflate (pointsAction_mk hρ) = d ∘ QuotientGroup.mk := funext fun γ ↦
+        d.inflate_apply (pointsAction_mk hρ) γ
+      exact h ▸ (IsLocallyConstant.of_discrete d).comp_continuous QuotientGroup.continuous_mk⟩,
+    fun _ hγ ↦ d.inflate_apply_of_mem (pointsAction_mk hρ) hγ⟩
+  invFun φ := φ.val.toCrossedCocycle.descend (pointsAction_mk hρ) φ.property
+  left_inv d := d.descend_inflate (pointsAction_mk hρ)
+  right_inv φ := Subtype.ext <| toCrossedCocycle_injective <|
+    CrossedCocycle.inflate_descend (pointsAction_mk hρ) _ φ.property
+
+@[simp]
+theorem inflateEquiv_apply (d : CrossedCocycle (pointsAction ρ' A)) (γ : Γ) :
+    (inflateEquiv hN hρ d).val γ = d γ :=
+  d.inflate_apply (pointsAction_mk hρ) γ
+
+@[simp]
+theorem inflateEquiv_symm_apply (φ : {φ : LParameter ρ η A // ∀ γ ∈ N, φ γ = 1}) (γ : Γ) :
+    (inflateEquiv hN hρ).symm φ γ = φ.val γ :=
+  φ.val.toCrossedCocycle.descend_apply (pointsAction_mk hρ) φ.property γ
+
+/-- Inflation commutes with change of coefficients. -/
+theorem coe_inflateEquiv_map (f : A →ₐ[R] B) (d : CrossedCocycle (pointsAction ρ' A)) :
+    (inflateEquiv hN hρ (d.map (AlgHom.mapValue f) (mapValue_pointsAction ρ' f))).val =
+      (inflateEquiv hN hρ d).val.map f :=
+  ext fun γ ↦ by simp
+
+/-- Inflation commutes with gauge. -/
+theorem coe_inflateEquiv_smul [IsTopologicalRing R] [DiscreteTopology Q]
+    (g : WithConv (H →ₐ[R] A)) (d : CrossedCocycle (pointsAction ρ' A)) :
+    (inflateEquiv hN hρ (g • d)).val = g • (inflateEquiv hN hρ d).val :=
+  ext fun γ ↦ by simp [pointsAction_mk hρ]
+
+end TauCeti.LParameter

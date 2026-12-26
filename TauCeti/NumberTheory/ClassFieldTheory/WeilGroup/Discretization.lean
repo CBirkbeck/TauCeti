@@ -31,6 +31,8 @@ product.
   `W_K`, the projection to `Δ` and the inclusion of wild inertia.
 * `TauCeti.ClassFieldTheory.WeilDiscretization.equivComap`: the elements of `W_K⁰` are the elements
   of `W_K` whose tame class is in `Δ`.
+* `TauCeti.ClassFieldTheory.WeilDiscretization.continuousToWeil`: the inclusion into `W_K` as a
+  continuous homomorphism.
 
 ## Main results
 
@@ -38,6 +40,8 @@ product.
   `isProP_comap_wildInertiaSubgroup`: wild inertia is a compact pro-`p` subgroup of `W_K`.
 * `TauCeti.ClassFieldTheory.WeilDiscretization.range_ofWild`: wild inertia is the kernel of the
   projection to `Δ`.
+* `TauCeti.ClassFieldTheory.WeilDiscretization.isCompact_range_ofWild` and `isProP_range_ofWild`:
+  the image of wild inertia in `W_K⁰` is a compact pro-`p` subgroup.
 * `TauCeti.ClassFieldTheory.WeilDiscretization.isOpenEmbedding_ofWild` and `topology_unique`: the
   topology is the only group topology in which wild inertia is an open topological subgroup.
 * `TauCeti.ClassFieldTheory.WeilDiscretization.isOpen_iff`: a subset is open if and only if it is
@@ -177,6 +181,15 @@ instance instIsTopologicalGroupWeilDiscretization : IsTopologicalGroup (WeilDisc
 theorem continuous_toWeil : Continuous (toWeil Δ) :=
   continuous_iff_le_induced.2 inf_le_left
 
+/-- The inclusion `W_K⁰ → W_K` as a continuous homomorphism. -/
+def continuousToWeil : WeilDiscretization Δ →ₜ* WeilGroup K where
+  __ := toWeil Δ
+  continuous_toFun := continuous_toWeil Δ
+
+@[simp]
+theorem continuousToWeil_apply (w : WeilDiscretization Δ) : continuousToWeil Δ w = toWeil Δ w :=
+  (rfl)
+
 /-- Wild inertia is open in `W_K⁰`. -/
 theorem isOpen_ker_toTame : IsOpen ((toTame Δ).ker : Set (WeilDiscretization Δ)) := by
   let _ : TopologicalSpace Δ := ⊥
@@ -216,6 +229,16 @@ theorem range_ofWild : (ofWild Δ).range = (toTame Δ).ker := by
 theorem toTame_ofWild (σ : wildInertiaSubgroup K) : toTame Δ (ofWild Δ σ) = 1 :=
   (range_ofWild Δ).le ⟨σ, rfl⟩
 
+variable {Δ} in
+/-- Two elements of `W_K⁰` have the same class in `Δ` if and only if they differ by an element of
+wild inertia. -/
+theorem toTame_eq_iff_exists_eq_ofWild_mul {x y : WeilDiscretization Δ} :
+    toTame Δ x = toTame Δ y ↔ ∃ w, x = ofWild Δ w * y := by
+  refine ⟨fun h ↦ ?_, fun ⟨w, hw⟩ ↦ by simp [hw]⟩
+  obtain ⟨w, hw⟩ : x * y⁻¹ ∈ (ofWild Δ).range := by
+    rw [range_ofWild, MonoidHom.mem_ker, map_mul, map_inv, h, mul_inv_cancel]
+  exact ⟨w, by rw [hw, inv_mul_cancel_right]⟩
+
 /-- **The topology of `W_K⁰`, first half.** Wild inertia, with its profinite topology, is an open
 topological subgroup of `W_K⁰`. -/
 theorem isOpenEmbedding_ofWild : IsOpenEmbedding (ofWild Δ) := by
@@ -245,17 +268,28 @@ theorem isOpen_iff {U : Set (WeilDiscretization Δ)} :
     IsOpen U ↔ ∀ w, IsOpen ((fun σ ↦ w * ofWild Δ σ) ⁻¹' U) :=
   (isOpenEmbedding_ofWild Δ).isOpen_iff_forall_isOpen_preimage_mul
 
+/-- The image of wild inertia in `W_K⁰` is compact. -/
+theorem isCompact_range_ofWild : IsCompact ((ofWild Δ).range : Set (WeilDiscretization Δ)) := by
+  have : CompactSpace (wildInertiaSubgroup K) :=
+    isCompact_iff_compactSpace.1 (isClosed_wildInertiaSubgroup K).isCompact
+  rw [MonoidHom.coe_range]
+  exact isCompact_range (isOpenEmbedding_ofWild Δ).continuous
+
+/-- The image of wild inertia in `W_K⁰` is pro-`p` for the residue characteristic `p`. -/
+theorem isProP_range_ofWild (p : ℕ) [CharP 𝓀[K] p] : IsProP p (ofWild Δ).range :=
+  (isProP_wildInertiaSubgroup K p).of_surjective (MonoidHom.rangeRestrict _)
+    ((isOpenEmbedding_ofWild Δ).continuous.subtype_mk _) (MonoidHom.rangeRestrict_surjective _)
+
 /-- The topology of `W_K⁰` is Hausdorff. -/
 instance : T2Space (WeilDiscretization Δ) :=
   .of_injective_continuous (toWeil_injective Δ) (continuous_toWeil Δ)
 
 /-- The topology of `W_K⁰` is locally compact, since wild inertia is compact and open. -/
 instance : LocallyCompactSpace (WeilDiscretization Δ) := by
-  have : CompactSpace (wildInertiaSubgroup K) :=
-    isCompact_iff_compactSpace.1 (isClosed_wildInertiaSubgroup K).isCompact
-  have hopen := isOpenEmbedding_ofWild Δ
-  exact (isCompact_range hopen.continuous).locallyCompactSpace_of_mem_nhds_of_group
-    (x := 1) (hopen.isOpen_range.mem_nhds ⟨1, map_one _⟩)
+  have hopen := (isOpenEmbedding_ofWild Δ).isOpen_range
+  rw [← MonoidHom.coe_range] at hopen
+  exact (isCompact_range_ofWild Δ).locallyCompactSpace_of_mem_nhds_of_group (x := 1)
+    (hopen.mem_nhds (one_mem _))
 
 variable {Δ}
 

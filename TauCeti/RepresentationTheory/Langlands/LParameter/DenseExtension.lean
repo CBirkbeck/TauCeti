@@ -7,10 +7,11 @@ module
 
 public import TauCeti.RepresentationTheory.Langlands.LParameter.Basic
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Coordinate.HopfAlgebra
-import Mathlib.Topology.Separation.Connected
+import Mathlib.Topology.Algebra.Nonarchimedean.TotallyDisconnected
 import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.CondensedFamily
 import TauCeti.Topology.Algebra.Group.DenseRange
 import TauCeti.Topology.Algebra.Group.LocallyConstant
+import TauCeti.Topology.Algebra.Ring.Compact
 
 /-!
 # Extending L-parameters from a dense subgroup
@@ -113,7 +114,6 @@ theorem exists_forall_apply_eq [IsTopologicalGroup Γ] {D : Type*} [Group D] {ι
       MonoidHom.coe_ofClass]
   exact ⟨⟨⟨x, hmul⟩, hxc⟩, hxι⟩
 
-omit [T2Space R] in
 /-- **Extension of an L-parameter under the tame relation.** Let the affine group be a closed
 subgroup of `GLₙ` over `R`, given by the surjection `f`, let `ι : D →* Γ` have dense image, and let
 `N` be an open subgroup of `Γ` in the kernel of `η`. Let `c` be a crossed cocycle on `D` such that
@@ -125,7 +125,7 @@ subgroup of `GLₙ` over `R`, given by the surjection `f`, let `ι : D →* Γ` 
 
 Then `c` is the restriction of an L-parameter of `Γ`. It is unique by
 `TauCeti.LParameter.eq_of_denseRange`. -/
-theorem exists_forall_apply_eq_of_tame [TotallyDisconnectedSpace R] [IsTopologicalGroup Γ] {n : ℕ}
+theorem exists_forall_apply_eq_of_tame [IsTopologicalGroup Γ] {n : ℕ}
     {f : GeneralLinear.coordinateHopfAlgebra R n →ₐc[R] H} (hf : Function.Surjective f)
     {D : Type*} [Group D] {ι : D →* Γ} (hι : DenseRange ι) {N : Subgroup Γ}
     (hN : IsOpen (N : Set Γ)) (hNη : N ≤ (η : Γ →* Q).ker)
@@ -134,6 +134,9 @@ theorem exists_forall_apply_eq_of_tame [TotallyDisconnectedSpace R] [IsTopologic
     (hcN : ∀ d, ι d ∈ N → ∃ (i : ℕ) (k : ℤ), c d = (F ^ i)⁻¹ * T ^ k * F ^ i)
     (hpow : ∀ m ≠ 0, ∀ᶠ d in Filter.comap ι (𝓝 1), ∃ e, ι e ∈ N ∧ c d = c e ^ m) :
     ∃ φ : LParameter ρ η A, ∀ d, φ (ι d) = c d := by
+  -- The topology of `R` is adic, so `R` is totally disconnected.
+  have : NonarchimedeanRing R :=
+    IsNoetherianRing.isAdic_jacobson R ▸ (Ring.jacobson R).nonarchimedean
   have : WeaklyLocallyCompactSpace N :=
     (Subgroup.isClosed_of_isOpen N hN).isClosedEmbedding_subtypeVal.weaklyLocallyCompactSpace
   -- On the preimage of `N`, the cocycle is a homomorphism.

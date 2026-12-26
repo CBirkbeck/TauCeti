@@ -5,9 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+import TauCeti.Algebra.Group.Semiconj
 public import TauCeti.GroupTheory.CrossedCocycle.DenseExtension
+import TauCeti.GroupTheory.CrossedCocycle.Inflation
 public import TauCeti.NumberTheory.ClassFieldTheory.WeilGroup.Discretization
 public import TauCeti.NumberTheory.LocalField.Tame.Discrete.Inertia
+import TauCeti.Topology.Algebra.Group.LocallyConstant
 
 /-!
 # Cocycles on the discretized Weil group that extend to the Weil group
@@ -20,8 +23,12 @@ is trivial near `1` on wild inertia and has finite image on inertia. No topology
 
 ## Main results
 
+* `TauCeti.ClassFieldTheory.WeilDiscretization.isLocallyConstant_iff_eventually_ofWild`: a crossed
+  cocycle on `W_K⁰` is locally constant if and only if it is trivial near `1` on wild inertia.
 * `TauCeti.ClassFieldTheory.WeilDiscretization.exists_isOpen_forall_exists_eq_ofWild_mul_pow`:
   elements of `W_K⁰` near `1` in inertia are products of a wild element and an `N`-th power.
+* `TauCeti.ClassFieldTheory.WeilDiscretization.exists_isOpen_forall_toTame_eq`: their tame classes
+  are conjugates of powers of a fixed power of the tame generator.
 * `TauCeti.ClassFieldTheory.WeilDiscretization.exists_isLocallyConstant_comap_toWeil_eq_iff`: the
   criterion. The extension is unique by `TauCeti.CrossedCocycle.eq_of_comap_eq_of_denseRange`.
 
@@ -56,6 +63,36 @@ private theorem isOpen_range_powMonoidHom_tateModule {τ : inertiaSubgroup K}
       hτ, Subgroup.coe_top]
   exact Subgroup.isOpen_of_isClosed_of_pow_mem hdense
     (isCompact_range (continuous_pow n)).isClosed hn ⟨_, powMonoidHom_apply n _⟩
+
+/-- **Locally constant cocycles on `W_K⁰`.** Wild inertia is open in `W_K⁰`. So a crossed cocycle on
+`W_K⁰` is locally constant if and only if it is trivial near `1` on wild inertia. There is no
+condition on the action. -/
+theorem isLocallyConstant_iff_eventually_ofWild {α : WeilDiscretization Δ →* MulAut H}
+    {c : CrossedCocycle α} :
+    IsLocallyConstant c ↔ ∀ᶠ w in 𝓝 (1 : wildInertiaSubgroup K), c (ofWild Δ w) = 1 := by
+  have hemb := isOpenEmbedding_ofWild Δ
+  refine ⟨fun hc ↦ hemb.continuous.continuousAt.eventually (p := fun x ↦ c x = 1) ?_, fun hc ↦ ?_⟩
+  · rw [map_one]
+    simpa using hc.eventually_eq 1
+  · have hker : IsOpen (c.ker : Set (WeilDiscretization Δ)) :=
+      Subgroup.isOpen_of_mem_nhds _ (g := 1) <| by
+        rw [← map_one (ofWild Δ), ← hemb.map_nhds_eq]
+        exact hc.mono fun _ ↦ CrossedCocycle.mem_ker.2
+    exact isLocallyConstant_of_isOpen_rightTranslationStabilizer <| Subgroup.isOpen_mono
+      (fun _ hp ↦ mem_rightTranslationStabilizer.2 fun x ↦
+        CrossedCocycle.apply_mul_of_mem (fun _ ↦ CrossedCocycle.mem_ker.1) x hp) hker
+
+/-- The tame relation for powers of an arithmetic Frobenius lift, as an equality of tame classes. -/
+theorem toTame_pow_mul_mul_inv {a x : WeilDiscretization Δ}
+    (ha : IsArithFrobeniusLift K (weilToAbsolute K (toWeil Δ a)))
+    (hx : weilToAbsolute K (toWeil Δ x) ∈ inertiaSubgroup K) (s : ℕ) :
+    toTame Δ (a ^ s * x * (a ^ s)⁻¹) = toTame Δ (x ^ Nat.card 𝓀[K] ^ s) := by
+  have h : SemiconjBy (toTame Δ a) (toTame Δ x) (toTame Δ x ^ Nat.card 𝓀[K]) :=
+    mul_inv_eq_iff_eq_mul.1 <| Subtype.ext <| by
+      simpa [weilToTameQuotient_apply] using ha.toTameQuotient_mul_toTameQuotient_mul_inv hx
+  have hs := (h.inv_symm_left.pow_left_pow_pow s).inv_symm_left
+  rw [inv_pow, inv_inv] at hs
+  simpa using mul_inv_eq_iff_eq_mul.2 hs.eq
 
 /-- **Elements of `W_K⁰` near `1`.** Let `M` be an open subgroup of inertia and let `N ≠ 0`.
 Each element of `W_K⁰` that is close enough to `1` in inertia is a product `w * y ^ N`, where `w` is
@@ -121,6 +158,40 @@ theorem exists_isOpen_forall_exists_eq_ofWild_mul_pow {φ : WeilGroup K}
     toWeil_injective Δ ?_⟩
   rw [map_mul, map_pow, toWeil_ofWild, hincl, hy, ← hgx, ← map_pow, ← map_mul,
     inv_mul_cancel_right]
+
+/-- **The tame classes of the elements of `W_K⁰` near `1`.** Let `a` and `b` be lifts to `W_K⁰` of
+an arithmetic Frobenius lift and of the tame generator `τ`, and let `r` and `s` be nonzero. Each
+element of `W_K⁰` that is close enough to `1` in `W_K` has the same tame class as a conjugate of a
+power of `b ^ r` by a power of `a ^ s`. -/
+theorem exists_isOpen_forall_toTame_eq {a b : WeilDiscretization Δ}
+    (ha : IsArithFrobeniusLift K (weilToAbsolute K (toWeil Δ a))) {τ : inertiaSubgroup K}
+    (hb : toWeil Δ b = inertiaToWeil K τ)
+    (hτ : (Subgroup.zpowers (inertiaTameCharacter K τ)).topologicalClosure = ⊤)
+    (hΔ : Δ = Subgroup.closure
+      {toTameQuotient K τ, toTameQuotient K (weilToAbsolute K (toWeil Δ a))})
+    {r s : ℕ} (hr : r ≠ 0) (hs : s ≠ 0) :
+    ∃ V : Set (inertiaSubgroup K), IsOpen V ∧ 1 ∈ V ∧
+      ∀ x : WeilDiscretization Δ, toWeil Δ x ∈ inertiaToWeil K '' V → ∃ (i : ℕ) (k : ℤ),
+        toTame Δ x = toTame Δ (((a ^ s) ^ i)⁻¹ * (b ^ r) ^ k * (a ^ s) ^ i) := by
+  obtain ⟨V, hV, h1V, hVx⟩ :=
+    exists_isOpen_forall_exists_eq_ofWild_mul_pow ha hτ hΔ (M := ⊤) isOpen_univ hr
+  refine ⟨V, hV, h1V, fun x hx ↦ ?_⟩
+  obtain ⟨w, y, -, ⟨g, -, hg⟩, rfl⟩ := hVx x hx
+  have hyI : (toTame Δ y : tameQuotient K) ∈ tameInertia K := by
+    rw [coe_toTame, weilToTameQuotient_apply, toTameQuotient_mem_tameInertia_iff, ← hg,
+      weilToAbsolute_inertiaToWeil]
+    exact g.property
+  obtain ⟨i, k, hik⟩ :=
+    ha.exists_eq_conj_pow_zpow_of_mem_closure hs (hΔ.le (toTame Δ y).property) hyI
+  have hy : toTame Δ y = (toTame Δ ((a ^ s) ^ i))⁻¹ * toTame Δ b ^ k * toTame Δ ((a ^ s) ^ i) :=
+    Subtype.ext <| by simpa [weilToTameQuotient_apply, hb] using hik
+  refine ⟨i, k, ?_⟩
+  have hpow := conj_pow (i := r) (a := (toTame Δ ((a ^ s) ^ i))⁻¹) (b := toTame Δ b ^ k)
+  have hcomm : (toTame Δ b ^ k) ^ r = (toTame Δ b ^ r) ^ k := by
+    rw [← zpow_natCast, ← zpow_natCast, zpow_comm]
+  rw [inv_inv, hcomm] at hpow
+  rw [map_mul, toTame_ofWild, one_mul, map_pow, hy, hpow, map_mul, map_mul, map_inv, map_zpow,
+    map_pow _ b]
 
 /-- The restriction to `W_K⁰` of a locally constant crossed cocycle on `W_K` is trivial near `1` on
 wild inertia and takes finitely many values on inertia. -/
