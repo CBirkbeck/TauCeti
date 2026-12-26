@@ -13,7 +13,8 @@ import TauCeti.Analysis.Bochner.CharFun.Basic
 
 The one-point law determines the additive correction in the skew transformation of
 Dauvergne, Ortmann and Virág, *The directed landscape*, Lemma 10.2(iv).
-At unit slope and duration, reversing its sign shifts the distribution function by two.
+For `x = y = s = 0`, `t = 1` and unit slope, reversing the sign gives
+`ℒ(0, 0; 1, 1) - 1`, whose distribution function at `a` is `F₂(a + 2)` instead of `F₂(a)`.
 -/
 
 public section
