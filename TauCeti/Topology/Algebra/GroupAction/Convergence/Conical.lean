@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Topology.Algebra.GroupAction.Convergence.Collapsing
 import TauCeti.Data.Fin.Tuple.Basic
+import TauCeti.Topology.DiscreteSubset
 
 /-!
 # Conical points of group actions
@@ -29,6 +30,9 @@ every action.
   particular the set of conical points grows with the group.
 * `TauCeti.isConicalPoint_smul_iff`: the set of conical points is invariant.
 * `TauCeti.isConicalPoint_of_card_eq_two`: on a space with two points, both points are conical.
+* `TauCeti.isConicalPoint_iff_card_eq_two_of_finite_orbits`: for a nonempty family of injections
+  on a T1 space with finite orbits away from `p`, the point `p` is conical exactly when the space
+  has two points.
 * `TauCeti.tendsto_cofinite_of_forall_ne_tendsto_smul`: on a T1 space with at least three points, a
   family of group elements moving all points but one towards a single point leaves every finite
   subset of the group.
@@ -91,20 +95,25 @@ theorem isConicalPoint_of_card_eq_two [Monoid G] [MulAction G Y] (hY : Nat.card 
   refine ⟨fun _ ↦ 1, p, q, hq.symm, by simpa using tendsto_const_nhds, fun y hy ↦ ?_⟩
   simpa [hpq y hy] using tendsto_const_nhds
 
-/-- For an injective monoid action with finite orbits away from the distinguished point,
-conicality characterizes two-point spaces. This applies even to infinite acting monoids. -/
-theorem isConicalPoint_iff_card_eq_two_of_finite_orbits [Monoid G] [MulAction G Y]
+/-- Let `G` be a nonempty family of injective maps on a T1 space `Y`. If every point other
+than `p` has finite orbit, then `p` is conical if and only if `Y` has exactly two points. -/
+theorem isConicalPoint_iff_card_eq_two_of_finite_orbits [Nonempty G] [SMul G Y]
     [IsLeftCancelSMul G Y] [T1Space Y] {p : Y}
     (hfin : ∀ y ≠ p, (MulAction.orbit G y).Finite) :
     IsConicalPoint G p ↔ Nat.card Y = 2 := by
-  refine ⟨?_, fun h ↦ isConicalPoint_of_card_eq_two h p⟩
+  constructor
+  case mpr =>
+    intro hY
+    obtain ⟨g⟩ := ‹Nonempty G›
+    obtain ⟨q, hq, hpq⟩ := (Nat.card_eq_two_iff' p).1 hY
+    refine ⟨fun _ ↦ g, g • p, g • q, ?_, tendsto_const_nhds, fun y hy ↦ ?_⟩
+    · exact fun h ↦ hq (IsLeftCancelSMul.left_cancel g q p h.symm)
+    · rw [hpq y hy]
+      exact tendsto_const_nhds
   rintro ⟨γ, a, b, hab, -, hb⟩
-  have h : ∀ y ≠ p, ∀ᶠ n in atTop, γ n • y = b := by
-    intro y hy
-    have hf := (hfin y hy).sdiff (t := {b})
-    have hn := hf.isClosed.isOpen_compl.mem_nhds (x := b) (by simp)
-    filter_upwards [(hb y hy) hn] with n hne
-    exact Classical.byContradiction fun hnb ↦ hne ⟨⟨γ n, rfl⟩, hnb⟩
+  have h : ∀ y ≠ p, ∀ᶠ n in atTop, γ n • y = b := fun y hy ↦
+    ((hb y hy).eventually ((hfin y hy).eventually_mem_imp_specializes b)).mono fun n hn ↦
+      (hn (MulAction.mem_orbit y (γ n))).eq
   have : Nontrivial Y := ⟨a, b, hab⟩
   obtain ⟨q, hq⟩ := exists_ne p
   refine (Nat.card_eq_two_iff' p).mpr ⟨q, hq, fun y hy ↦ ?_⟩
