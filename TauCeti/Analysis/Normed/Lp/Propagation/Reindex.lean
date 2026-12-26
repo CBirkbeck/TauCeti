@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Analysis.Normed.Group.Int
 public import TauCeti.Analysis.Normed.Lp.Propagation
-public import TauCeti.Analysis.Normed.Lp.LeftTranslation
+public import TauCeti.Analysis.Normed.Lp.Reindex
 
 /-!
 # Propagation of coordinate permutations
