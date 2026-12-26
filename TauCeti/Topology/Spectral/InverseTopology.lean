@@ -307,6 +307,24 @@ theorem isOpen_inverseTopology_iff {s : Set X} :
   rw [← @isClosed_compl_iff X (inverseTopology X), isClosed_inverseTopology_iff,
     stableUnderGeneralization_compl_iff]
 
+/-- A spectral space has the same topology as its Hochster dual exactly when it is T₁.
+Indeed, duality reverses specialization, and in a T₁ space both stability conditions on
+pro-constructible subsets are automatic. -/
+theorem inverseTopology_eq_iff_t1Space [T0Space X] :
+    inverseTopology X = ‹TopologicalSpace X› ↔ T1Space X := by
+  constructor
+  · intro h
+    refine t1Space_iff_specializes_imp_eq.mpr fun x y hxy ↦ (hxy.antisymm ?_).eq
+    have hyx := hxy.inverseTopology
+    rwa [h] at hyx
+  · intro h
+    refine TopologicalSpace.ext_iff.mpr fun s ↦ ?_
+    rw [← @isClosed_compl_iff X (inverseTopology X), isClosed_inverseTopology_iff,
+      ← isClosed_compl_iff]
+    exact ⟨fun hs ↦ hs.1.isClosed_iff_stableUnderSpecialization.mpr
+      fun _ _ hxy hx ↦ hxy.eq ▸ hx,
+      fun hs ↦ ⟨hs.isProConstructible, fun _ _ hyx hx ↦ hyx.eq.symm ▸ hx⟩⟩
+
 variable [CompactSpace Y] [QuasiSober Y] [PrespectralSpace Y] [QuasiSeparatedSpace Y]
 
 /-- A spectral map of spectral spaces is spectral for the inverse topologies. More generally the

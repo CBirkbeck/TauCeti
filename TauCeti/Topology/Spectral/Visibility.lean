@@ -16,7 +16,10 @@ difference of Thomason sets. We test both conditions using quasi-compact opens o
 space. When every point is comparable to the given point, the two tests coincide in a T0
 prespectral space.
 
-This accounts for the obstruction at the closed end of the height chain in the spectrum of
+In a T₁ spectral space the visible points are precisely the isolated points. Thus weak
+visibility and visibility agree everywhere in this case exactly when the space is finite.
+
+This chain test explains the obstruction at the closed end of the height chain in the spectrum of
 finite p-local spectra. The finite heights form a nonempty specialization chain with no last
 element, so their union cannot be the quasi-compact open required for weak visibility.
 
@@ -102,5 +105,29 @@ theorem isOpen_closure_singleton_inverseTopology_iff_exists_forall_specializes
       ∃ y ∈ (closure ({x} : Set X))ᶜ, ∀ z ∈ (closure ({x} : Set X))ᶜ, z ⤳ y := by
   rw [isOpen_closure_singleton_inverseTopology_iff]
   exact isCompact_iff_exists_forall_specializes hne hc
+
+section
+
+variable (X) [SpectralSpace X] [T1Space X]
+
+/-- All points of a T₁ spectral space are visible exactly when the space is finite.
+The inverse topology agrees with the original one, so visibility means isolation. -/
+theorem forall_isOpen_closure_singleton_inverseTopology_iff_finite :
+    (∀ x : X, IsOpen[inverseTopology X] (closure {x})) ↔ Finite X := by
+  rw [inverseTopology_eq_iff_t1Space.mpr ‹T1Space X›]
+  simp only [closure_singleton, ← discreteTopology_iff_isOpen_singleton]
+  exact ⟨fun _ ↦ finite_of_compact_of_discrete, fun _ ↦ inferInstance⟩
+
+/-- The T₁ case of weak Noetherianity separates weak visibility from visibility on
+every infinite T₁ spectral space. -/
+theorem exists_isLocallyClosed_singleton_not_isOpen_closure_inverseTopology [Infinite X] :
+    ∃ x : X, @IsLocallyClosed X (inverseTopology X) {x} ∧
+      ¬ IsOpen[inverseTopology X] (closure {x}) := by
+  obtain ⟨x, hx⟩ := not_forall.mp (mt
+    (forall_isOpen_closure_singleton_inverseTopology_iff_finite X).mp
+    (not_finite_iff_infinite.mpr ‹Infinite X›))
+  exact ⟨x, isLocallyClosed_singleton_inverseTopology_of_t1 x, hx⟩
+
+end
 
 end TauCeti
