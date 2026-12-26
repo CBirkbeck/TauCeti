@@ -6,10 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Probability.Distributions.Gaussian.Real
+public import TauCeti.Analysis.PDE.HeatKernel.Planar
 public import TauCeti.Probability.StochasticHeatEquation.WickOrdered.Duhamel
 -- For the instance that Lebesgue measure on `ℝ × ℝ` is a Haar measure, hence right invariant.
 import Mathlib.Analysis.SpecialFunctions.PolarCoord
-import TauCeti.Analysis.Real.Sqrt
 import TauCeti.Analysis.SpecialFunctions.Beta.LIntegral
 import TauCeti.Probability.Distributions.Gaussian.Basic
 import TauCeti.Probability.Distributions.Gaussian.ChapmanKolmogorov
@@ -31,19 +31,20 @@ is the Skorokhod integral in `L¹` form, for an orthonormal basis of bounded fun
 (`TauCeti.IsWickMildSolution.ae_integral_eq`), for every coupling `β`.
 
 The heat kernel of `∂ₜ = ½ ∂ₓ²` on the line is Mathlib's `gaussianPDFReal 0 t.toNNReal`, the density
-of the centred Gaussian law of variance `t`; the planar kernel is a product of two such densities.
+of the centred Gaussian law of variance `t`; the planar kernel `TauCeti.planarHeatKernel α t` is a
+product of two such densities.
 
 ## Main definitions
 
-* `TauCeti.planarHeatKernel α t z`: the kernel of `∂ₜ = ½ (α ∂₁² + ∂₂²)`.
 * `TauCeti.IsPlanarWickMildSolution P W b α β T ς u`: `u` solves the planar equation.
 * `TauCeti.IsSpaceTimeWickMildSolution P W b β T ς u`: `u` solves the one-dimensional equation.
 
 ## Main results
 
-* `TauCeti.isWickIntegrand_planar`, `TauCeti.isWickIntegrand_spaceTime`: the integrands
-  of the two equations satisfy the assumptions of the general theory. In particular being a solution
-  depends only on the class in `L¹` (`TauCeti.IsWickMildSolution.congr_ae`).
+* `TauCeti.isWickIntegrand_duhamelIntegral_planarHeatKernel` and
+  `TauCeti.isWickIntegrand_duhamelIntegrand_gaussianPDFReal`: the integrands of the two equations
+  satisfy the assumptions of the general theory. In particular being a solution depends only on the
+  class in `L¹` (`TauCeti.IsWickMildSolution.congr_ae`).
 * `TauCeti.IsPlanarWickMildSolution.add_initial`, `TauCeti.IsSpaceTimeWickMildSolution.add_initial`,
   `TauCeti.IsPlanarWickMildSolution.smul_initial` and
   `TauCeti.IsSpaceTimeWickMildSolution.smul_initial`: solutions are linear in the initial measure.
@@ -69,81 +70,6 @@ open scoped ENNReal NNReal
 namespace TauCeti
 
 open WickOrdered
-
-/-! ### The heat kernels -/
-
-/-- The anisotropic planar heat kernel, the kernel of `∂ₜ = ½ (α ∂₁² + ∂₂²)`: the density at `z` of
-two independent centred Gaussian variables of variances `α t` and `t`. It is `0` for `t ≤ 0`. -/
-noncomputable def planarHeatKernel (α t : ℝ) (z : ℝ × ℝ) : ℝ :=
-  gaussianPDFReal 0 (α * t).toNNReal z.1 * gaussianPDFReal 0 t.toNNReal z.2
-
-theorem planarHeatKernel_def (α t : ℝ) (z : ℝ × ℝ) :
-    planarHeatKernel α t z =
-      gaussianPDFReal 0 (α * t).toNNReal z.1 * gaussianPDFReal 0 t.toNNReal z.2 := (rfl)
-
-theorem planarHeatKernel_nonneg (α t : ℝ) (z : ℝ × ℝ) : 0 ≤ planarHeatKernel α t z := by
-  rw [planarHeatKernel_def]
-  exact mul_nonneg (gaussianPDFReal_nonneg _ _ _) (gaussianPDFReal_nonneg _ _ _)
-
-/-- The planar heat kernel vanishes at times `t ≤ 0`. -/
-theorem planarHeatKernel_eq_zero_of_time_nonpos (α : ℝ) {t : ℝ} (ht : t ≤ 0) (z : ℝ × ℝ) :
-    planarHeatKernel α t z = 0 := by
-  simp [planarHeatKernel_def, toNNReal_of_nonpos ht]
-
-/-- For `α ≤ 0` the variances `α t` and `t` are not both positive, and the kernel vanishes. -/
-theorem planarHeatKernel_eq_zero_of_coeff_nonpos {α : ℝ} (hα : α ≤ 0) (t : ℝ) (z : ℝ × ℝ) :
-    planarHeatKernel α t z = 0 := by
-  rcases le_total 0 t with ht | ht
-  · simp [planarHeatKernel_def, toNNReal_of_nonpos (mul_nonpos_of_nonpos_of_nonneg hα ht)]
-  · exact planarHeatKernel_eq_zero_of_time_nonpos α ht z
-
-/-- The formula `(2 π t √α)⁻¹ exp (-z₁² / (2 α t) - z₂² / (2 t))` for the planar heat kernel. For
-`α ≤ 0` both sides are `0`. -/
-theorem planarHeatKernel_eq_inv_mul_exp (α : ℝ) {t : ℝ} (ht : 0 ≤ t) (z : ℝ × ℝ) :
-    planarHeatKernel α t z =
-      (2 * π * t * √α)⁻¹ * exp (-z.1 ^ 2 / (2 * α * t) - z.2 ^ 2 / (2 * t)) := by
-  rcases le_or_gt α 0 with hα | hα
-  · simp [planarHeatKernel_eq_zero_of_coeff_nonpos hα, sqrt_eq_zero_of_nonpos hα]
-  rw [planarHeatKernel_def, gaussianPDFReal, gaussianPDFReal, coe_toNNReal _ (by positivity),
-    coe_toNNReal _ ht, mul_mul_mul_comm, ← exp_add, ← mul_inv, ← sqrt_mul (by positivity),
-    show 2 * π * (α * t) * (2 * π * t) = (2 * π * t) ^ 2 * α by ring, sqrt_sq_mul,
-    abs_of_nonneg (by positivity)]
-  ring_nf
-
-theorem measurable_planarHeatKernel (α : ℝ) :
-    Measurable (Function.uncurry (planarHeatKernel α)) := by
-  have h := Probability.measurable_uncurry_gaussianPDFReal_toNNReal 0
-  simp only [Function.uncurry_def, planarHeatKernel_def]
-  exact (h.comp (f := fun a : ℝ × ℝ × ℝ ↦ (α * a.1, a.2.1)) (by fun_prop)).mul
-    (h.comp (f := fun a : ℝ × ℝ × ℝ ↦ (a.1, a.2.2)) (by fun_prop))
-
-/-- The planar heat kernel has mass at most `1`. -/
-theorem lintegral_eNorm_planarHeatKernel_le_one (α t : ℝ) :
-    ∫⁻ z, ‖planarHeatKernel α t z‖ₑ ≤ 1 := by
-  have hm (v : ℝ≥0) : Measurable fun x ↦ ‖gaussianPDFReal 0 v x‖ₑ :=
-    (measurable_gaussianPDFReal 0 v).eNorm
-  simp only [planarHeatKernel_def, eNorm_mul]
-  rw [Measure.volume_eq_prod, lintegral_prod_mul (hm _).aemeasurable (hm _).aemeasurable]
-  exact mul_le_one (Probability.lintegral_eNorm_gaussianPDFReal_le_one _ _)
-    (Probability.lintegral_eNorm_gaussianPDFReal_le_one _ _)
-
-/-- For `α > 0` the planar heat kernel at a time `t > 0` has mass `1`. -/
-theorem integral_planarHeatKernel_eq_one {α t : ℝ} (hα : 0 < α) (ht : 0 < t) :
-    ∫ z, planarHeatKernel α t z = 1 := by
-  simp only [planarHeatKernel_def]
-  rw [Measure.volume_eq_prod, integral_prod_mul,
-    integral_gaussianPDFReal_eq_one 0 (toNNReal_pos.2 (mul_pos hα ht)).ne',
-    integral_gaussianPDFReal_eq_one 0 (toNNReal_pos.2 ht).ne', mul_one]
-
-/-- Against a finite measure the planar heat kernel is integrable. -/
-theorem integrable_planarHeatKernel_const_sub (ς : Measure (ℝ × ℝ)) [IsFiniteMeasure ς] (α t : ℝ)
-    (x : ℝ × ℝ) : Integrable (fun y ↦ planarHeatKernel α t (x - y)) ς := by
-  refine .of_bound ((measurable_planarHeatKernel α).comp (f := fun y ↦ (t, x - y))
-    (by fun_prop)).aestronglyMeasurable
-      ((√(2 * π * (α * t).toNNReal))⁻¹ * (√(2 * π * t.toNNReal))⁻¹) (.of_forall fun y ↦ ?_)
-  simp only [planarHeatKernel_def, norm_mul, norm_of_nonneg (gaussianPDFReal_nonneg _ _ _)]
-  exact mul_le_mul (Probability.gaussianPDFReal_le _ _ _) (Probability.gaussianPDFReal_le _ _ _)
-    (gaussianPDFReal_nonneg _ _ _) (by positivity)
 
 /-! ### The planar equation -/
 
@@ -171,11 +97,11 @@ abbrev IsPlanarWickMildSolution (P : Measure Ω)
     (duhamelIntegral (planarHeatKernel α)) β (kernelFlow (planarHeatKernel α) ς) u
 
 /-- The integrand of the planar equation satisfies the assumptions of the general theory. -/
-theorem isWickIntegrand_planar [SFinite P] (W : Lp ℝ 2 (volume : Measure (ℝ × ℝ)) → Ω → ℝ)
-    (α T : ℝ) :
+theorem isWickIntegrand_duhamelIntegral_planarHeatKernel [SFinite P]
+    (W : Lp ℝ 2 (volume : Measure (ℝ × ℝ)) → Ω → ℝ) (α T : ℝ) :
     IsWickIntegrand P W ((volume : Measure (ℝ × ℝ)).prod (volume.restrict (Ioc 0 T)))
       (duhamelIntegral (planarHeatKernel α)) :=
-  isWickIntegrand_duhamelIntegral (measurable_planarHeatKernel α)
+  isWickIntegrand_duhamelIntegral (measurable_uncurry_planarHeatKernel α)
     (fun t _ ↦ lintegral_eNorm_planarHeatKernel_le_one α t) ENNReal.one_ne_top W
 
 /-- Solutions of the planar equation for the same noise and basis add, together with their initial
@@ -184,7 +110,7 @@ theorem IsPlanarWickMildSolution.add_initial [SFinite P] [IsFiniteMeasure ς] [I
     (hW : ∀ n, Measurable (W (b n))) (hu : IsPlanarWickMildSolution P W b α β T ς u)
     (hv : IsPlanarWickMildSolution P W b α β T ς' v) :
     IsPlanarWickMildSolution P W b α β T (ς + ς') fun z ω ↦ u z ω + v z ω := by
-  have h := IsWickMildSolution.add (isWickIntegrand_planar W α T) hW hu hv
+  have h := IsWickMildSolution.add (isWickIntegrand_duhamelIntegral_planarHeatKernel W α T) hW hu hv
   rwa [← kernelFlow_add_measure (fun z ↦ integrable_planarHeatKernel_const_sub ς α z.2 z.1)
     fun z ↦ integrable_planarHeatKernel_const_sub ς' α z.2 z.1] at h
 
@@ -209,7 +135,7 @@ theorem memLp_two_duhamelIntegral_kernelFlow_planarHeatKernel (α : ℝ) (ς : M
   · simp [funext (duhamelIntegral_def _ _ z), Ioo_eq_empty_of_le hz]
   let A (c : ℝ) : ℝ≥0∞ := ENNReal.ofReal ((4 * π * c)⁻¹ * (√(π * (c * z.2)))⁻¹)
   let a (s : ℝ) : ℝ≥0∞ := ENNReal.ofReal (√(s * (z.2 - s)))⁻¹
-  refine memLp_two_duhamelIntegral_kernelFlow (measurable_planarHeatKernel α)
+  refine memLp_two_duhamelIntegral_kernelFlow (measurable_uncurry_planarHeatKernel α)
     (N := fun s ↦ A α * a s * (A 1 * a s)) (fun s hs w ↦ ?_) ?_
   · have hm (c x w : ℝ) : Measurable fun y ↦
         ‖gaussianPDFReal 0 (c * (z.2 - s)).toNNReal (x - y) *
@@ -247,7 +173,7 @@ theorem IsIsonormal.isPlanarWickMildSolution_coupling_zero (hW : IsIsonormal W P
     (hb : ∀ n, MemLp (b n) ∞ (volume : Measure (ℝ × ℝ))) (α T : ℝ)
     (ς : Measure (ℝ × ℝ)) [IsFiniteMeasure ς] :
     IsPlanarWickMildSolution P W b α 0 T ς fun z _ ↦ kernelFlow (planarHeatKernel α) ς z :=
-  hW.isWickMildSolution_coupling_zero_duhamelIntegral hb (measurable_planarHeatKernel α)
+  hW.isWickMildSolution_coupling_zero_duhamelIntegral hb (measurable_uncurry_planarHeatKernel α)
     (fun t _ ↦ lintegral_eNorm_planarHeatKernel_le_one α t) ENNReal.one_ne_top
     (.of_forall (memLp_two_duhamelIntegral_kernelFlow_planarHeatKernel α ς))
 
@@ -282,7 +208,7 @@ abbrev IsSpaceTimeWickMildSolution (P : Measure Ω)
 
 /-- The integrand of the one-dimensional equation satisfies the assumptions of the general
 theory. -/
-theorem isWickIntegrand_spaceTime
+theorem isWickIntegrand_duhamelIntegrand_gaussianPDFReal
     (W : Lp ℝ 2 ((volume : Measure ℝ).prod (volume : Measure ℝ)) → Ω → ℝ) (T : ℝ) :
     IsWickIntegrand P W ((volume : Measure ℝ).prod (volume.restrict (Ioc 0 T)))
       (duhamelIntegrand fun t x ↦ gaussianPDFReal 0 t.toNNReal x) :=
@@ -294,7 +220,7 @@ theorem IsSpaceTimeWickMildSolution.add_initial [IsFiniteMeasure ς] [IsFiniteMe
     (hW : ∀ n, Measurable (W (b n))) (hu : IsSpaceTimeWickMildSolution P W b β T ς u)
     (hv : IsSpaceTimeWickMildSolution P W b β T ς' v) :
     IsSpaceTimeWickMildSolution P W b β T (ς + ς') fun z ω ↦ u z ω + v z ω := by
-  have h := IsWickMildSolution.add (isWickIntegrand_spaceTime W T) hW hu hv
+  have h := IsWickMildSolution.add (isWickIntegrand_duhamelIntegrand_gaussianPDFReal W T) hW hu hv
   rwa [← kernelFlow_add_measure (fun z ↦ Probability.integrable_gaussianPDFReal_const_sub ς 0 _ z.1)
     fun z ↦ Probability.integrable_gaussianPDFReal_const_sub ς' 0 _ z.1] at h
 

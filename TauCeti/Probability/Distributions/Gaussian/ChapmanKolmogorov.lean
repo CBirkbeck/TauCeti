@@ -77,8 +77,10 @@ theorem sq_gaussianPDFReal (a x : ℝ) (v : ℝ≥0) :
     gaussianPDFReal a v x ^ 2 = (2 * √(π * v))⁻¹ * gaussianPDFReal a (v / 2) x := by
   simp only [gaussianPDFReal, NNReal.coe_div, NNReal.coe_ofNat]
   have hconst : ((√(2 * π * v))⁻¹) ^ 2 = (2 * √(π * v))⁻¹ * (√(2 * π * (v / 2)))⁻¹ := by
-    rw [show 2 * π * ((v : ℝ) / 2) = π * v by ring, ← mul_inv, mul_assoc 2 √_,
-      Real.mul_self_sqrt (by positivity), inv_pow, Real.sq_sqrt (by positivity), mul_assoc]
+    rw [show 2 * π * ((v : ℝ) / 2) = π * v by ring, inv_pow, Real.sq_sqrt (by positivity),
+      ← mul_inv]
+    congr 1
+    linear_combination (-2) * Real.mul_self_sqrt (show 0 ≤ π * (v : ℝ) by positivity)
   have hexp : rexp (-(x - a) ^ 2 / (2 * v)) ^ 2 = rexp (-(x - a) ^ 2 / (2 * (v / 2))) := by
     rw [← Real.exp_natCast_mul]
     congr 1
@@ -106,11 +108,12 @@ theorem integral_gaussianPDFReal_mul_gaussianPDFReal_sq (a b : ℝ) (v w : ℝ�
   simp_rw [mul_pow, sq_gaussianPDFReal, mul_mul_mul_comm _ (gaussianPDFReal a _ _)]
   rw [integral_const_mul, integral_gaussianPDFReal_mul_gaussianPDFReal a b (by positivity)
     (by positivity), ← add_div]
-  congr 1
-  rw [← mul_inv, mul_mul_mul_comm, ← Real.sqrt_mul (by positivity),
-    show π * (v : ℝ) * (π * w) = π ^ 2 * (v * w) by ring, Real.sqrt_sq_mul,
-    abs_of_pos pi_pos]
-  ring
+  have hsqrt : √(π * v) * √(π * w) = π * √(v * w) := by
+    rw [← Real.sqrt_mul (by positivity), show π * (v : ℝ) * (π * w) = π ^ 2 * (v * w) by ring,
+      Real.sqrt_sq_mul, abs_of_pos pi_pos]
+  rw [← mul_inv]
+  congr 2
+  linear_combination 4 * hsqrt
 
 /-- The square integral of the product of two Gaussian transition densities over the intermediate
 point is at most `(4 π √(v w))⁻¹ (√(π (v + w)))⁻¹`, uniformly in the endpoints. -/
@@ -124,7 +127,8 @@ theorem lintegral_eNorm_gaussianPDFReal_mul_gaussianPDFReal_sq_le (a b : ℝ) (v
   gcongr
   refine (gaussianPDFReal_le _ _ _).trans_eq ?_
   push_cast
-  ring_nf
+  congr 2
+  ring
 
 /-- The heat kernel form of
 `TauCeti.Probability.lintegral_eNorm_gaussianPDFReal_mul_gaussianPDFReal_sq_le`: for `0 < s < t`,
@@ -143,11 +147,13 @@ theorem lintegral_eNorm_gaussianPDFReal_mul_gaussianPDFReal_sq_le_of_mem_Ioo {c 
     simp only [gaussianPDFReal_sub, zero_add]
     ring
   simp only [h]
+  have hsqrt : √(c * s * (c * (t - s))) = c * √(s * (t - s)) := by
+    rw [show c * s * (c * (t - s)) = c ^ 2 * (s * (t - s)) by ring, Real.sqrt_sq_mul,
+      abs_of_pos hc]
   refine (lintegral_eNorm_gaussianPDFReal_mul_gaussianPDFReal_sq_le _ _ _ _).trans_eq ?_
   rw [← ENNReal.ofReal_mul (by positivity), coe_toNNReal _ (mul_pos hc hs.1).le,
-    coe_toNNReal _ (mul_pos hc hs').le, ← mul_add, add_sub_cancel,
-    show c * s * (c * (t - s)) = c ^ 2 * (s * (t - s)) by ring, Real.sqrt_sq_mul, abs_of_pos hc,
-    ← mul_assoc, mul_inv _ √_]
-  ring_nf
+    coe_toNNReal _ (mul_pos hc hs').le, hsqrt, ← mul_add, add_sub_cancel]
+  congr 1
+  ring
 
 end TauCeti.Probability

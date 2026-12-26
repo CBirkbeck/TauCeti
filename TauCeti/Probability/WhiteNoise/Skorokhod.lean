@@ -218,7 +218,8 @@ theorem isSkorokhodIntegralFun_mul_sub_inner (hW : IsIsonormal W P)
 /-- **The Wick square.** For a deterministic `h ∈ L¹(μ) ∩ L²(μ)` the random function `W(h) h` has
 Skorokhod integral `W(h)² - ‖h‖²`, which is not the product `W(h) W(h)`. -/
 theorem isSkorokhodIntegralFun_mul_self_sub_norm_sq (hW : IsIsonormal W P)
-    (hb : ∀ n, MemLp (b n) ∞ μ) {h : R → ℝ} (hm : Measurable h) (h1 : Integrable h μ) (h2 : MemLp h 2 μ) :
+    (hb : ∀ n, MemLp (b n) ∞ μ) {h : R → ℝ} (hm : Measurable h) (h1 : Integrable h μ)
+    (h2 : MemLp h 2 μ) :
     IsSkorokhodIntegralFun P W b (fun y ω ↦ W (h2.toLp h) ω * h y)
       (fun ω ↦ W (h2.toLp h) ω ^ 2 - ‖h2.toLp h‖ ^ 2) := by
   simpa only [sq, real_inner_self_eq_norm_mul_norm] using
