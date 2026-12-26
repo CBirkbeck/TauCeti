@@ -137,6 +137,16 @@ theorem propagation_mul_le (hp : p ≠ ⊤) (T S : lp E p →L[𝕜] lp E p) :
   exact lt_of_not_ge fun hx => h.not_ge ((edist_triangle x z y).trans
     ((add_le_add hx hz).trans_eq (add_comm _ _)))
 
+open Classical in
+/-- An operator preserving each coordinate subspace has zero propagation. -/
+theorem propagation_eq_zero_of_single {T : lp E p →L[𝕜] lp E p}
+    (hT : ∀ x (v : E x), ∃ w, T (lp.single p x v) = lp.single p x w) :
+    T.propagation = 0 := by
+  refine nonpos_iff_eq_zero.mp (propagation_le_iff.mpr fun x y v h => ?_)
+  obtain ⟨w, hw⟩ := hT x v
+  rw [hw]
+  exact lp.single_apply_ne _ _ _ (by rintro rfl; simp at h)
+
 @[simp]
 theorem propagation_one : propagation (1 : lp E p →L[𝕜] lp E p) = 0 := by
   classical

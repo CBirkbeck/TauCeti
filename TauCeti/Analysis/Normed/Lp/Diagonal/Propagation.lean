@@ -26,17 +26,6 @@ namespace ContinuousLinearMap
 variable {X : Type*} {E : X → Type*} [∀ x, NormedAddCommGroup (E x)]
   {p : ℝ≥0∞} [Fact (1 ≤ p)]
 
-open Classical in
-/-- An operator preserving each coordinate subspace has zero propagation. -/
-theorem propagation_eq_zero_of_single {K : Type*} [NormedField K] [∀ x, NormedSpace K (E x)]
-    [PseudoEMetricSpace X] {T : lp E p →L[K] lp E p}
-    (hT : ∀ x (v : E x), ∃ w, T (lp.single p x v) = lp.single p x w) :
-    T.propagation = 0 := by
-  refine nonpos_iff_eq_zero.mp (propagation_le_iff.mpr fun x y v h => ?_)
-  obtain ⟨w, hw⟩ := hT x v
-  rw [hw]
-  exact lp.single_apply_ne _ _ _ (by rintro rfl; simp at h)
-
 variable {𝕜 : Type*} [NontriviallyNormedField 𝕜] [∀ x, NormedSpace 𝕜 (E x)]
 
 /-- A uniformly bounded family of endomorphisms acts with zero propagation. -/
@@ -73,12 +62,12 @@ theorem propagation_eq_zero_iff_exists_mapCLM [EMetricSpace X] (hp : p ≠ ∞)
     have hA (x : X) : ‖A x‖ ≤ ‖T‖ := by
       refine opNorm_le_bound _ (norm_nonneg T) fun v => ?_
       have hp' : 0 < p := zero_lt_one.trans_le Fact.out
-      change ‖T (lp.single p x v) x‖ ≤ _
+      simp only [A, comp_apply, lp.evalCLM_apply, lp.singleContinuousLinearMap_apply]
       exact (lp.norm_apply_le_norm hp'.ne' _ x).trans
         ((T.le_opNorm _).trans_eq (by rw [lp.norm_single hp']))
     refine ⟨A, hA, (lp.eq_mapCLM_iff ..).mpr fun x => ?_⟩
     ext f
-    change T f x = T (lp.single p x (f x)) x
+    simp only [A, comp_apply, lp.evalCLM_apply, lp.singleContinuousLinearMap_apply]
     have hz := (propagation_le_iff_forall_eq_zero hp).mp h.le
       (f - lp.single p x (f x)) x
     rw [← sub_eq_zero, ← Pi.sub_apply, ← FunLike.coe_sub, ← map_sub]
