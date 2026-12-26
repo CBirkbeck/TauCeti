@@ -12,7 +12,7 @@ public import TauCeti.Geometry.Symplectic.Weinstein.Handle.Basic
 import Mathlib.Analysis.InnerProductSpace.Calculus
 import TauCeti.Analysis.Calculus.Morse.SpectralSplitting
 import TauCeti.Analysis.InnerProductSpace.Calculus
-import TauCeti.Analysis.InnerProductSpace.LyapunovForm.Inertia
+import TauCeti.Analysis.ODE.ExponentialDichotomy.StableSubspace
 import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
 
 /-!
