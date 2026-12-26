@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Symplectic.Lagrangian.Inertia.Leray
+public import TauCeti.LinearAlgebra.Submodule.Compl
+import TauCeti.LinearAlgebra.QuadraticForm.Signature
 
 /-!
 # The microstalk shift as a positive index
@@ -45,6 +47,40 @@ variable (σ) in
 /-- Express the shift in terms of the positive index without dimension assumptions. -/
 theorem microstalkShift_def (L : Submodule ℝ V) (h : IsCompl F T) :
     σ.microstalkShift L h = sigPos (σ.toBilinForm.lerayGraphForm h L) := (rfl)
+
+/-- Purely vertical tangent directions contribute zero to the microstalk shift,
+as in the normal factor of a split conormal. -/
+theorem microstalkShift_eq_zero_of_le (σ : SymplecticForm V) (h : IsCompl F T)
+    (hL : L ≤ F) : σ.microstalkShift L h = 0 := by
+  have hz : σ.toBilinForm.lerayGraphForm h L = 0 := by
+    ext y
+    have he : (lerayGraphMap h L y : V) = -(y : V) :=
+      lerayGraphMap_eq_of_mem (F.neg_mem (hL y.property)) (by simp)
+    rw [lerayGraphForm_apply, he, map_neg, σ.isAlt y, neg_zero, mul_zero]
+    rfl
+  rw [microstalkShift_def, hz, QuadraticForm.sigPos_zero]
+
+/-- Microstalk shifts add under products of test splittings. Only the tangent
+subspaces need to be finite dimensional. The test may meet the tangent space. -/
+theorem microstalkShift_prod {W : Type*} [AddCommGroup W] [Module ℝ W]
+    (σ : SymplecticForm V) (ω : SymplecticForm W) {G U : Submodule ℝ W}
+    (L : Submodule ℝ V) (M : Submodule ℝ W) [FiniteDimensional ℝ L] [FiniteDimensional ℝ M]
+    (h : IsCompl F T) (k : IsCompl G U) :
+    (σ.prod ω).microstalkShift (L.prod M) (h.prod k) =
+      σ.microstalkShift L h + ω.microstalkShift M k := by
+  have he : ((σ.prod ω).toBilinForm.lerayGraphForm (h.prod k) (L.prod M)).Equivalent
+      ((σ.toBilinForm.lerayGraphForm h L).prod (ω.toBilinForm.lerayGraphForm k M)) := by
+    refine ⟨⟨L.prodEquiv M, fun x ↦ ?_⟩⟩
+    let y := L.prodEquiv M x
+    have hg : (lerayGraphMap (h.prod k) (L.prod M) x : V × W) =
+        ((lerayGraphMap h L y.1 : V), (lerayGraphMap k M y.2 : W)) :=
+      lerayGraphMap_eq_of_mem ⟨Submodule.coe_mem _, Submodule.coe_mem _⟩
+        ⟨add_lerayGraphMap_mem h L y.1, add_lerayGraphMap_mem k M y.2⟩
+    rw [QuadraticMap.prod_apply, lerayGraphForm_apply, lerayGraphForm_apply,
+      lerayGraphForm_apply, hg]
+    exact (mul_add _ _ _).symm
+  rw [microstalkShift_def, he.sigPos_eq, QuadraticForm.sigPos_prod]
+  rfl
 
 variable [FiniteDimensional ℝ V]
 
