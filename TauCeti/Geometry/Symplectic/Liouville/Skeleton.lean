@@ -61,6 +61,8 @@ the other.
   invariant under its flow.
 * `TauCeti.liouvilleSkeleton_dilation`: the skeleton of the dilation field `x ↦ c • x`, `c > 0`,
   of a normed space is the origin.
+* `TauCeti.IsLiouvilleCompletion.eventually_forall_notMem_interior_flowOf`: the forward flow
+  escapes every compact set uniformly outside the interior of the domain.
 * `TauCeti.IsLiouvilleCompletion.eventually_subset_image_flowOf`: a compact subset of a completion
   of `W` lies in `ψ_T(W)` for all large `T`.
 * `TauCeti.IsLiouvilleCompletion.mem_liouvilleSkeleton_iff`,
@@ -250,6 +252,22 @@ theorem eventually_subset_image_flowOf (h : IsLiouvilleCompletion ω α W)
   refine ⟨flowOf Z (-T) y, (h.liouvilleRadialCoordinate_le_exp_iff hZ hT).1
     ((hc ⟨y, hy, rfl⟩).trans hcT), ?_⟩
   rw [h.flowOf_flowOf hZ, add_neg_cancel, flowOf_zero Z]
+
+/-- A property holding outside a compact set eventually holds along the outgoing flow,
+uniformly outside the interior of the Liouville domain. -/
+theorem eventually_forall_notMem_interior_flowOf (h : IsLiouvilleCompletion ω α W)
+    (hZ : RoughForm.interior Z ω.val = α.val) {P : M → Prop} (hP : ∀ᶠ x in cocompact M, P x) :
+    ∀ᶠ t in atTop, ∀ y ∉ interior W, P (flowOf Z t y) := by
+  obtain ⟨K, hK, hKP⟩ := hasBasis_cocompact.eventually_iff.1 hP
+  obtain ⟨T, hT⟩ := (h.eventually_subset_image_flowOf hZ hK).exists
+  filter_upwards [eventually_gt_atTop T] with t ht y hy
+  refine hKP fun hk ↦ hy ?_
+  obtain ⟨w, hw, heq⟩ := hT hk
+  have hi := h.flowOf_neg_mem_interior hZ (h.isCompleteVectorField hZ) hw (sub_pos.mpr ht)
+  rw [← show flowOf Z (-(t - T)) w = y by
+    rw [neg_sub, sub_eq_neg_add, ← h.flowOf_flowOf hZ, heq,
+      h.flowOf_flowOf hZ, neg_add_cancel, flowOf_zero Z]]
+  exact hi
 
 /-- A point whose forward trajectory leaves the Liouville domain of a completion tends to infinity
 under the forward Liouville flow. -/
