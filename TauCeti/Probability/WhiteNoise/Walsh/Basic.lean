@@ -45,6 +45,7 @@ estimate and its consequences assume that `ν` is s-finite.
 * `TauCeti.IsWalshIntegral.add`, `TauCeti.IsWalshIntegral.const_smul`: linearity.
 * `TauCeti.IsWalshIntegral.of_tendsto` and `TauCeti.IsWalshIntegral.tendstoInMeasure`: the integral
   is closed, and it is continuous in the integrand.
+* `TauCeti.isWalshIntegral_translateTime_iff`: invariance under translations in time.
 * `TauCeti.IsWalshIntegral.indicator_mul`: restriction to a time interval `(u, v]`, with a factor
   known at the time `u`.
 * `TauCeti.IsWalshIntegral.mul_of_forall_eq_zero`: a factor known at the time `r` may be taken out
@@ -95,6 +96,14 @@ theorem isWalshIntegral_iff : IsWalshIntegral ℱ t₀ W P T g I ↔
         TendstoInFieldEnergy P ν T (fun n ↦ (p n).1) atTop g ∧
         TendstoInMeasure P (fun n ↦ (p n).2 T) atTop I :=
   Iff.rfl
+
+/-- **Translation in time.** The Walsh integrals against the noise translated by `c`, read after
+`t₀ + c`, are the Walsh integrals against the original noise after `t₀`. -/
+@[simp]
+theorem isWalshIntegral_translateTime_iff (c : ℝ) :
+    IsWalshIntegral ℱ (t₀ + c) (fun φ ↦ W (translateTime ν c φ)) P T g I ↔
+      IsWalshIntegral ℱ t₀ W P T g I := by
+  simp only [isWalshIntegral_iff, elementaryWalsh_translateTime]
 
 /-- The elementary integral of an elementary integrand is its Walsh integral. -/
 theorem isWalshIntegral_of_mem {p : (ℝ≥0 → E → Ω → ℝ) × (ℝ≥0 → Ω → ℝ)}
