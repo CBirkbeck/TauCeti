@@ -79,6 +79,8 @@ as the trajectory stays where the equation holds
 * `TauCeti.IsHomogeneousAtInfinity.eventually_mlieBracket_hamiltonianVectorField_eq_of_isInvertible`
   and `TauCeti.IsHomogeneousAtInfinity.eventually_mlieBracket_hamiltonianVectorField_eq`: the same
   identity outside a compact set, for a Liouville field and `F` homogeneous at infinity.
+* `TauCeti.isHomogeneousAtInfinity_iff_apply_flowOf_eq`: exponential scaling along the maximal
+  flow characterizes homogeneity at infinity for functions differentiable off a compact set.
 * `TauCeti.IsHomogeneousAtInfinity.exists_isCompact_apply_flowOf_eq`: `F (φ_t x) = e^(α t) F x`
   along trajectories outside a compact set.
 
@@ -297,6 +299,43 @@ theorem IsHomogeneousAtInfinity.eventually_mlieBracket_hamiltonianVectorField_eq
 
 /-! ### Homogeneity along the flow -/
 
+/-- Homogeneity at infinity is equivalent to exponential scaling on every flow segment
+outside some compact set. Only times in the maximal interval of existence enter the criterion,
+so the field need not be complete. Local existence at infinity suffices, automatic on a
+complete model space by `TauCeti.mem_flowDomain_zero`. -/
+theorem isHomogeneousAtInfinity_iff_apply_flowOf_eq [T2Space M] [BoundarylessManifold I M]
+    [IsManifold I 1 M] (hZ : ContMDiff I I.tangent 1 (fun y ↦ (Z y : TangentBundle I M)))
+    (hdom : ∀ᶠ x in cocompact M, ((0 : ℝ), x) ∈ flowDomain Z)
+    (hF : ∀ᶠ x in cocompact M, MDifferentiableAt I 𝓘(ℝ) F x) :
+    IsHomogeneousAtInfinity Z α F ↔
+      ∃ K : Set M, IsCompact K ∧ ∀ (x : M) (t : ℝ), (t, x) ∈ flowDomain Z →
+        (∀ s ∈ uIcc 0 t, flowOf Z s x ∉ K) → F (flowOf Z t x) = Real.exp (α * t) * F x := by
+  constructor
+  · intro hFZ
+    obtain ⟨K, hK, hKF⟩ := hasBasis_cocompact.eventually_iff.1 (hFZ.and hF)
+    refine ⟨K, hK, fun x t ht hxt ↦ ?_⟩
+    have h := ((isMIntegralCurveOn_flowOf hZ x).mono (uIcc_subset_setOf_mem_flowDomain ht))
+      |>.apply_eq_exp_smul_of_mvfderiv_apply_eq_smul isPreconnected_uIcc
+        (fun s hs ↦ (hKF (hxt s hs)).2) (fun s hs ↦ (hKF (hxt s hs)).1) left_mem_uIcc
+        right_mem_uIcc
+    rwa [sub_zero, flowOf_zero, smul_eq_mul] at h
+  · rintro ⟨K, hK, hscale⟩
+    filter_upwards [hK.compl_mem_cocompact, hF, hdom] with x hx hFx h0
+    have havoid : ∀ᶠ s in 𝓝 (0 : ℝ), flowOf Z s x ∉ K :=
+      (isMIntegralCurveAt_flowOf hZ h0).continuousAt.eventually
+        (hK.isClosed.isOpen_compl.eventually_mem (by simpa only [flowOf_zero] using hx))
+    have heq : ∀ᶠ t in 𝓝 (0 : ℝ), F (flowOf Z t x) = Real.exp (α * t) * F x := by
+      have ht0 : ∀ᶠ t in 𝓝 (0 : ℝ), (t, x) ∈ flowDomain Z := by
+        simp only [mem_flowDomain]
+        exact isOpen_maximalIntegralCurveInterval.mem_nhds (mem_flowDomain.mp h0)
+      filter_upwards [ht0,
+        (tendsto_const_nhds.uIcc tendsto_id).eventually havoid.smallSets] with t ht hseg
+      exact hscale x t ht hseg
+    have hd := hasDerivAt_comp_flowOf hZ h0 (g := F) (by rwa [flowOf_zero])
+    rw [flowOf_zero] at hd
+    refine hd.unique (HasDerivAt.congr_of_eventuallyEq ?_ heq)
+    simpa using (((hasDerivAt_id' (0 : ℝ)).const_mul α).exp.mul_const (F x))
+
 /-- **Homogeneity along the flow.** If `F` is homogeneous of degree `α` at infinity for a complete
 `C¹` vector field `Z` on a Hausdorff boundaryless manifold, and differentiable outside a compact
 set, then outside a compact set `K` it scales along the flow `φ_t` of `Z`:
@@ -308,12 +347,8 @@ theorem IsHomogeneousAtInfinity.exists_isCompact_apply_flowOf_eq [T2Space M]
     (hF : ∀ᶠ x in cocompact M, MDifferentiableAt I 𝓘(ℝ) F x) :
     ∃ K : Set M, IsCompact K ∧ ∀ (x : M) (t : ℝ), (∀ s ∈ uIcc 0 t, flowOf Z s x ∉ K) →
       F (flowOf Z t x) = Real.exp (α * t) * F x := by
-  obtain ⟨K, hK, hKF⟩ := hasBasis_cocompact.eventually_iff.1 (hFZ.and hF)
-  refine ⟨K, hK, fun x t hxt ↦ ?_⟩
-  have h := ((hcomplete.isMIntegralCurve_flowOf hZ x).isMIntegralCurveOn (uIcc 0 t))
-    |>.apply_eq_exp_smul_of_mvfderiv_apply_eq_smul isPreconnected_uIcc
-      (fun s hs ↦ (hKF (hxt s hs)).2) (fun s hs ↦ (hKF (hxt s hs)).1) left_mem_uIcc
-      right_mem_uIcc
-  rwa [sub_zero, flowOf_zero, smul_eq_mul] at h
+  obtain ⟨K, hK, hscale⟩ := (isHomogeneousAtInfinity_iff_apply_flowOf_eq hZ
+    (Eventually.of_forall (hcomplete.mem_flowDomain 0)) hF).1 hFZ
+  exact ⟨K, hK, fun x t ↦ hscale x t (hcomplete.mem_flowDomain t x)⟩
 
 end TauCeti
