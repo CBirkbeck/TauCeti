@@ -83,6 +83,8 @@ theorem comp_inl_comp_fst_eq_iff (f : A × B →ₜ* E) :
   · intro h
     ext x
     rw [coe_comp, Function.comp_apply, fst_toFun, coe_comp, Function.comp_apply, inl_toFun]
+    -- The identity equivalence and its inverse reduce to the identity on pairs.
+    -- The underlying monoid homomorphism acts by the same function as f.
     exact (f.toMonoidHom.apply_eq_apply_symm_fst_of_forall (MulEquiv.refl _) h x).symm
 
 variable (A B E) in

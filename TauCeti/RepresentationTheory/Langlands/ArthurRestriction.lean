@@ -96,8 +96,9 @@ theorem modularGroup_S_conj_arthurRestriction_apply [Group G]
     (ψ : L × SL(2, ℂ) →ₜ* G) (x : L) :
     ψ (1, (ModularGroup.S : SL(2, ℂ))) * arthurRestriction norm ψ x *
       (ψ (1, (ModularGroup.S : SL(2, ℂ))))⁻¹ = ψ (x, (normDiagonal (norm x))⁻¹) := by
-  have hi (s : SL(2, ℂ)) : (ψ (1, s))⁻¹ = ψ (1, s⁻¹) :=
-    (map_inv (ψ.comp (inr L SL(2, ℂ))) s).symm
+  have hi (s : SL(2, ℂ)) : (ψ (1, s))⁻¹ = ψ (1, s⁻¹) := by
+    simpa only [coe_comp, Function.comp_apply, inr_toFun] using
+      (map_inv (ψ.comp (inr L SL(2, ℂ))) s).symm
   rw [arthurRestriction_apply, hi, ← map_mul, ← map_mul, Prod.mk_mul_mk, Prod.mk_mul_mk,
     one_mul, mul_one, modularGroup_S_conj_normDiagonal]
 
