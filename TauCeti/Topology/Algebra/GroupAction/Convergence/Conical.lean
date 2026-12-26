@@ -91,6 +91,26 @@ theorem isConicalPoint_of_card_eq_two [Monoid G] [MulAction G Y] (hY : Nat.card 
   refine ⟨fun _ ↦ 1, p, q, hq.symm, by simpa using tendsto_const_nhds, fun y hy ↦ ?_⟩
   simpa [hpq y hy] using tendsto_const_nhds
 
+/-- For an injective monoid action with finite orbits away from the distinguished point,
+conicality characterizes two-point spaces. This applies even to infinite acting monoids. -/
+theorem isConicalPoint_iff_card_eq_two_of_finite_orbits [Monoid G] [MulAction G Y]
+    [IsLeftCancelSMul G Y] [T1Space Y] {p : Y}
+    (hfin : ∀ y ≠ p, (MulAction.orbit G y).Finite) :
+    IsConicalPoint G p ↔ Nat.card Y = 2 := by
+  refine ⟨?_, fun h ↦ isConicalPoint_of_card_eq_two h p⟩
+  rintro ⟨γ, a, b, hab, -, hb⟩
+  have h : ∀ y ≠ p, ∀ᶠ n in atTop, γ n • y = b := by
+    intro y hy
+    have hf := (hfin y hy).sdiff (t := {b})
+    have hn := hf.isClosed.isOpen_compl.mem_nhds (x := b) (by simp)
+    filter_upwards [(hb y hy) hn] with n hne
+    exact Classical.byContradiction fun hnb ↦ hne ⟨⟨γ n, rfl⟩, hnb⟩
+  have : Nontrivial Y := ⟨a, b, hab⟩
+  obtain ⟨q, hq⟩ := exists_ne p
+  refine (Nat.card_eq_two_iff' p).mpr ⟨q, hq, fun y hy ↦ ?_⟩
+  obtain ⟨n, hn, hn'⟩ := ((h y hy).and (h q hq)).exists
+  exact IsLeftCancelSMul.left_cancel (γ n) y q (hn.trans hn'.symm)
+
 variable [Group G] [MulAction G Y] {p : Y}
 
 /-- A conical point for a subgroup is conical for the group. -/
