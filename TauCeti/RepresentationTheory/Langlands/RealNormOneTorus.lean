@@ -140,6 +140,53 @@ theorem commute_inr_j_inl_iff (z : ℂˣ) :
     Commute (inr j : WeilLGroup) (inl z) ↔ z ^ 2 = 1 := by
   rw [commute_inl_iff, right_inr, or_iff_right j_notMem_range_includeComplex]
 
+/-- A continuous character of the complex Weil group occurs as the dual coordinate
+of a continuous section over the real Weil group exactly when it kills the real units.
+Indeed the squares from the other coset account for the negative real units, and
+triviality on real units supplies both relations for extending with value `inr j`. -/
+theorem exists_section_iff_trivial_on_real (χ : ℂˣ →ₜ* ℂˣ) :
+    (∃ φ : WeilGroupReal →ₜ* WeilLGroup, (∀ w, (φ w).right = w) ∧
+      ∀ z, (φ (includeComplex z)).left = χ z) ↔
+      ∀ r : ℝˣ, χ (Units.map (algebraMap ℝ ℂ : ℝ →* ℂ) r) = 1 := by
+  let ι := Units.map (algebraMap ℝ ℂ : ℝ →* ℂ)
+  constructor
+  · rintro ⟨φ, hφ, hχ⟩ r
+    have h (w : WeilGroupReal) (hw : w ∉ includeComplex.range) :
+        χ (ι (WeilGroupReal.norm w)) = 1 := by
+      rw [← hχ, ← sq_eq_norm_of_notMem_range_includeComplex hw, map_pow, sq]
+      simp [hφ, toGalois_eq_conjAe_iff.mpr (coe_norm_neg_iff.mpr hw)]
+    obtain ⟨w, rfl⟩ := norm_surjective r
+    obtain ⟨z, rfl⟩ | ⟨z, rfl⟩ := exists_includeComplex_or_j_mul w
+    · have hj := h (j * includeComplex z) (j_mul_includeComplex_notMem_range_includeComplex z)
+      rw [map_mul, map_mul, map_mul, h j j_notMem_range_includeComplex, one_mul] at hj
+      exact hj
+    · exact h _ (j_mul_includeComplex_notMem_range_includeComplex z)
+  · intro h
+    let f : ℂˣ →* WeilLGroup :=
+      { toFun := fun z ↦ ⟨χ z, includeComplex z⟩
+        map_one' := by ext <;> simp
+        map_mul' := by intros; ext <;> simp }
+    have hs : (inr j : WeilLGroup) ^ 2 = f (-1) := by
+      have hm : χ (-1) = 1 := by simpa [ι] using h (-1)
+      rw [← map_pow, j_sq]
+      ext <;> simp [f, hm]
+    have hc (z : ℂˣ) : (inr j : WeilLGroup) * f z = f (star z) * inr j := by
+      have hn : star z * z = ι (Units.map (Complex.normSq : ℂ →* ℝ) z) := by
+        ext
+        simp [ι, Complex.normSq_eq_conj_mul_self]
+      have hz : χ (star z) = (χ z)⁻¹ := by
+        apply eq_inv_of_mul_eq_one_left
+        rw [← map_mul, hn, h]
+      ext <;> simp [f, hz, includeComplex_mul_j]
+    let φ := WeilGroupReal.lift f (inr j) hs hc
+    have hφ : Continuous φ := by
+      rw [continuous_iff_continuous_comp_includeComplex, lift_comp_includeComplex]
+      exact χ.continuous.semidirectProduct_mk continuous_includeComplex
+    refine ⟨⟨φ, hφ⟩, ?_, fun z ↦ congrArg left (lift_includeComplex (hg := hs) (hgf := hc) z)⟩
+    intro w
+    obtain ⟨z, rfl⟩ | ⟨z, rfl⟩ := exists_includeComplex_or_j_mul w <;>
+      change (φ _).right = _ <;> simp [φ, f, lift_includeComplex, lift_j]
+
 /- In the direct product, a square of order two coming from an element conjugate
 to its inverse is uniquely determined. -/
 private theorem sq_eq_of_isConj_inv {x : ℂˣ × WeilGroupReal}
