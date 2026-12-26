@@ -24,6 +24,7 @@ last passage values is at most the value across all the lines.
 
 ## Main results
 
+* `TauCeti.LastPassage.isMaxOn_pathWeight_succ_iff`: optimality of the prefix and last switch.
 * `TauCeti.LastPassage.isGreatest_value_succ`: the recursion in the last line.
 * `TauCeti.LastPassage.value_add_value_le`: composition, a reverse triangle inequality.
 
@@ -65,6 +66,44 @@ theorem pathWeight_succ (f : Fin (n + 2) → ℝ → ℝ) (τ : Fin (n + 3) → 
       (f (Fin.last _) (τ (Fin.last _)) - f (Fin.last _) (τ (Fin.last (n + 1)).castSucc)) := by
   simp only [pathWeight_def, Fin.sum_univ_castSucc (n := n + 1), Fin.succ_castSucc, Fin.succ_last]
 
+/-- A path is optimal exactly when its prefix is optimal up to the last switch and that
+switch maximizes the recursive objective. Only the prefix weights need to be bounded
+above at each possible switch, with no continuity assumption on the last line. -/
+theorem isMaxOn_pathWeight_succ_iff {f : Fin (n + 2) → ℝ → ℝ} {τ : Fin (n + 3) → ℝ}
+    (hτ : τ ∈ jumpTimes (n + 1) x z)
+    (hb : ∀ y ∈ Icc x z, BddAbove (pathWeight (fun i ↦ f i.castSucc) '' jumpTimes n x y)) :
+    IsMaxOn (pathWeight f) (jumpTimes (n + 1) x z) τ ↔
+      IsMaxOn (pathWeight (fun i ↦ f i.castSucc))
+        (jumpTimes n x (τ (Fin.last (n + 1)).castSucc)) (fun i ↦ τ i.castSucc) ∧
+      IsMaxOn (fun y ↦ value (fun i ↦ f i.castSucc) x y +
+        (f (Fin.last _) z - f (Fin.last _) y)) (Icc x z) (τ (Fin.last (n + 1)).castSucc) := by
+  have ht := mem_Icc_of_mem_jumpTimes hτ (Fin.last (n + 1)).castSucc
+  rw [isMaxOn_pathWeight_iff_value_eq (init_mem_jumpTimes hτ) (hb _ ht)]
+  constructor
+  · intro h
+    have hub (y) (hy : y ∈ Icc x z) :
+        value (fun i ↦ f i.castSucc) x y + (f (Fin.last _) z - f (Fin.last _) y) ≤
+          pathWeight f τ := by
+      apply le_sub_iff_add_le.mp
+      apply value_le hy.1
+      intro σ hσ
+      apply le_sub_iff_add_le.mpr
+      simpa [pathWeight_succ, (mem_jumpTimes.mp hσ).2.1] using
+        h (snoc_mem_jumpTimes hσ hy.2)
+    have heq := hub _ ht
+    rw [pathWeight_succ, (mem_jumpTimes.mp hτ).2.1] at heq
+    have hp := (le_of_add_le_add_right heq).antisymm
+      (pathWeight_le_value (init_mem_jumpTimes hτ) (hb _ ht))
+    refine ⟨hp, fun y hy ↦ ?_⟩
+    change _ ≤ _
+    simpa only [hp, pathWeight_succ, (mem_jumpTimes.mp hτ).2.1] using hub y hy
+  · rintro ⟨hp, h⟩ σ hσ
+    change pathWeight f σ ≤ pathWeight f τ
+    have hs := mem_Icc_of_mem_jumpTimes hσ (Fin.last (n + 1)).castSucc
+    rw [pathWeight_succ, pathWeight_succ, (mem_jumpTimes.mp hσ).2.1,
+      (mem_jumpTimes.mp hτ).2.1, ← hp]
+    exact (add_le_add_left (pathWeight_le_value (init_mem_jumpTimes hσ) (hb _ hs)) _).trans (h hs)
+
 /-- **Recursion for last passage values.** For continuous lines and `x ≤ z`, the last passage
 value across `n + 2` lines from `x` to `z` is the maximum over the entrance time `y ∈ [x, z]` of the
 last line of the value across the first `n + 1` lines from `x` to `y` plus the increment of the last
@@ -73,21 +112,15 @@ theorem isGreatest_value_succ {f : Fin (n + 2) → ℝ → ℝ} (hxz : x ≤ z)
     (hf : ∀ i, ContinuousOn (f i) (Icc x z)) :
     IsGreatest ((fun y ↦ value (fun i ↦ f i.castSucc) x y +
       (f (Fin.last _) z - f (Fin.last _) y)) '' Icc x z) (value f x z) := by
-  have hub : ∀ y ∈ Icc x z, value (fun i ↦ f i.castSucc) x y +
-      (f (Fin.last _) z - f (Fin.last _) y) ≤ value f x z := by
-    intro y hy
-    obtain ⟨σ, hσ, -, hval⟩ := exists_isMaxOn_pathWeight hy.1
+  obtain ⟨τ, hτ, hmax, hval⟩ := exists_isMaxOn_pathWeight hxz hf
+  have hb (y) (hy : y ∈ Icc x z) :=
+    bddAbove_image_pathWeight (n := n) (x := x) (y := y) (f := fun i ↦ f i.castSucc)
       fun i ↦ (hf i.castSucc).mono (Icc_subset_Icc_right hy.2)
-    have h := pathWeight_le_value (snoc_mem_jumpTimes hσ hy.2) (bddAbove_image_pathWeight hf)
-    simpa [pathWeight_succ, ← hval, (mem_jumpTimes.mp hσ).2.1] using h
-  refine ⟨?_, forall_mem_image.mpr hub⟩
-  obtain ⟨τ, hτ, -, hval⟩ := exists_isMaxOn_pathWeight hxz hf
-  have hy := mem_Icc_of_mem_jumpTimes hτ (Fin.last (n + 1)).castSucc
-  refine ⟨_, hy, (hub _ hy).antisymm ?_⟩
-  rw [hval, pathWeight_succ, (mem_jumpTimes.mp hτ).2.1]
-  gcongr
-  exact pathWeight_le_value (init_mem_jumpTimes hτ) (bddAbove_image_pathWeight
-    fun i ↦ (hf i.castSucc).mono (Icc_subset_Icc_right hy.2))
+  obtain ⟨hp, hs⟩ := (isMaxOn_pathWeight_succ_iff hτ hb).mp hmax
+  have ht := mem_Icc_of_mem_jumpTimes hτ (Fin.last (n + 1)).castSucc
+  rw [hval, pathWeight_succ, (mem_jumpTimes.mp hτ).2.1,
+    ← value_eq_of_isMaxOn (init_mem_jumpTimes hτ) hp]
+  exact ⟨⟨_, ht, rfl⟩, forall_mem_image.mpr fun _ hy ↦ hs hy⟩
 
 /-- For continuous lines and `x ≤ y ≤ z`, staying on the last line after time `y` cannot beat the
 last passage value. -/
