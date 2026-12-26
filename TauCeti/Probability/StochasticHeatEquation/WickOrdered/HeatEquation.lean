@@ -7,7 +7,9 @@ module
 
 public import Mathlib.Probability.Distributions.Gaussian.Real
 public import TauCeti.Probability.StochasticHeatEquation.WickOrdered.Duhamel
+-- For the instance that Lebesgue measure on `ℝ × ℝ` is a Haar measure, hence right invariant.
 import Mathlib.Analysis.SpecialFunctions.PolarCoord
+import TauCeti.Analysis.Real.Sqrt
 import TauCeti.Analysis.SpecialFunctions.Beta.LIntegral
 import TauCeti.Probability.Distributions.Gaussian.Basic
 import TauCeti.Probability.Distributions.Gaussian.ChapmanKolmogorov
@@ -104,8 +106,8 @@ theorem planarHeatKernel_eq_inv_mul_exp (α : ℝ) {t : ℝ} (ht : 0 ≤ t) (z :
   · simp [planarHeatKernel_eq_zero_of_coeff_nonpos hα, sqrt_eq_zero_of_nonpos hα]
   rw [planarHeatKernel_def, gaussianPDFReal, gaussianPDFReal, coe_toNNReal _ (by positivity),
     coe_toNNReal _ ht, mul_mul_mul_comm, ← exp_add, ← mul_inv, ← sqrt_mul (by positivity),
-    show 2 * π * (α * t) * (2 * π * t) = (2 * π * t) ^ 2 * α by ring, sqrt_mul (by positivity),
-    sqrt_sq (by positivity)]
+    show 2 * π * (α * t) * (2 * π * t) = (2 * π * t) ^ 2 * α by ring, sqrt_sq_mul,
+    abs_of_nonneg (by positivity)]
   ring_nf
 
 theorem measurable_planarHeatKernel (α : ℝ) :
@@ -134,7 +136,7 @@ theorem integral_planarHeatKernel_eq_one {α t : ℝ} (hα : 0 < α) (ht : 0 < t
     integral_gaussianPDFReal_eq_one 0 (toNNReal_pos.2 ht).ne', mul_one]
 
 /-- Against a finite measure the planar heat kernel is integrable. -/
-theorem integrable_planarHeatKernel_sub (ς : Measure (ℝ × ℝ)) [IsFiniteMeasure ς] (α t : ℝ)
+theorem integrable_planarHeatKernel_const_sub (ς : Measure (ℝ × ℝ)) [IsFiniteMeasure ς] (α t : ℝ)
     (x : ℝ × ℝ) : Integrable (fun y ↦ planarHeatKernel α t (x - y)) ς := by
   refine .of_bound ((measurable_planarHeatKernel α).comp (f := fun y ↦ (t, x - y))
     (by fun_prop)).aestronglyMeasurable
@@ -142,28 +144,6 @@ theorem integrable_planarHeatKernel_sub (ς : Measure (ℝ × ℝ)) [IsFiniteMea
   simp only [planarHeatKernel_def, norm_mul, norm_of_nonneg (gaussianPDFReal_nonneg _ _ _)]
   exact mul_le_mul (Probability.gaussianPDFReal_le _ _ _) (Probability.gaussianPDFReal_le _ _ _)
     (gaussianPDFReal_nonneg _ _ _) (by positivity)
-
-/-- The square integral over the intermediate point of the product of the heat kernels at the times
-`c (t - s)` and `c s` is at most a constant times `(s (t - s))^(-1/2)`. -/
-private theorem lintegral_eNorm_gaussianPDFReal_mul_sq_le {c s t : ℝ} (hc : 0 < c)
-    (hs : s ∈ Ioo 0 t) (x w : ℝ) :
-    ∫⁻ y, ‖gaussianPDFReal 0 (c * (t - s)).toNNReal (x - y) *
-        gaussianPDFReal 0 (c * s).toNNReal (y - w)‖ₑ ^ 2 ≤
-      ENNReal.ofReal ((4 * π * c)⁻¹ * (√(π * (c * t)))⁻¹) *
-        ENNReal.ofReal (√(s * (t - s)))⁻¹ := by
-  have hs' : 0 < t - s := sub_pos.2 hs.2
-  have h (y : ℝ) : gaussianPDFReal 0 (c * (t - s)).toNNReal (x - y) *
-        gaussianPDFReal 0 (c * s).toNNReal (y - w) =
-      gaussianPDFReal w (c * s).toNNReal y * gaussianPDFReal y (c * (t - s)).toNNReal x := by
-    simp only [gaussianPDFReal_sub, zero_add]
-    ring
-  simp only [h]
-  refine (Probability.lintegral_eNorm_gaussianPDFReal_mul_gaussianPDFReal_sq_le _ _ _ _).trans_eq ?_
-  rw [← ENNReal.ofReal_mul (by positivity), coe_toNNReal _ (mul_pos hc hs.1).le,
-    coe_toNNReal _ (mul_pos hc hs').le, ← mul_add, add_sub_cancel,
-    show c * s * (c * (t - s)) = c ^ 2 * (s * (t - s)) by ring, sqrt_mul (by positivity),
-    sqrt_sq hc.le, ← mul_assoc, mul_inv _ √_]
-  ring_nf
 
 /-! ### The planar equation -/
 
@@ -205,8 +185,8 @@ theorem IsPlanarWickMildSolution.add_initial [SFinite P] [IsFiniteMeasure ς] [I
     (hv : IsPlanarWickMildSolution P W b α β T ς' v) :
     IsPlanarWickMildSolution P W b α β T (ς + ς') fun z ω ↦ u z ω + v z ω := by
   have h := IsWickMildSolution.add (isWickIntegrand_planar W α T) hW hu hv
-  rwa [← kernelFlow_add_measure (fun z ↦ integrable_planarHeatKernel_sub ς α z.2 z.1)
-    fun z ↦ integrable_planarHeatKernel_sub ς' α z.2 z.1] at h
+  rwa [← kernelFlow_add_measure (fun z ↦ integrable_planarHeatKernel_const_sub ς α z.2 z.1)
+    fun z ↦ integrable_planarHeatKernel_const_sub ς' α z.2 z.1] at h
 
 /-- Multiplying a solution of the planar equation by `c ≥ 0` multiplies its initial measure by
 `c`. -/
@@ -246,8 +226,10 @@ theorem memLp_two_duhamelIntegral_kernelFlow_planarHeatKernel (α : ℝ) (ς : M
         ← eNorm_mul, mul_mul_mul_comm]
     simp only [h]
     rw [Measure.volume_eq_prod, lintegral_prod_mul (hm _ _ _).aemeasurable (hm _ _ _).aemeasurable]
-    exact mul_le_mul' (lintegral_eNorm_gaussianPDFReal_mul_sq_le hα hs _ _)
-      (lintegral_eNorm_gaussianPDFReal_mul_sq_le one_pos hs _ _)
+    exact mul_le_mul'
+      (Probability.lintegral_eNorm_gaussianPDFReal_mul_gaussianPDFReal_sq_le_of_mem_Ioo hα hs _ _)
+      (Probability.lintegral_eNorm_gaussianPDFReal_mul_gaussianPDFReal_sq_le_of_mem_Ioo
+        one_pos hs _ _)
   · -- The square root of the bound is a constant times the arcsine weight.
     have h (s : ℝ) : (A α * a s * (A 1 * a s)) ^ (1 / 2 : ℝ) = (A α * A 1) ^ (1 / 2 : ℝ) * a s := by
       rw [mul_mul_mul_comm, ENNReal.mul_rpow_of_nonneg _ _ (by norm_num), ← sq (a s),
@@ -338,7 +320,9 @@ theorem memLp_two_duhamelIntegrand_kernelFlow_gaussianPDFReal (ς : Measure ℝ)
   refine memLp_two_duhamelIntegrand_kernelFlow
     (Probability.measurable_uncurry_gaussianPDFReal_toNNReal 0)
     (fun s hs w ↦ by
-      simpa only [one_mul] using lintegral_eNorm_gaussianPDFReal_mul_sq_le one_pos hs z.1 w) ?_
+      simpa only [one_mul] using
+        Probability.lintegral_eNorm_gaussianPDFReal_mul_gaussianPDFReal_sq_le_of_mem_Ioo
+          one_pos hs z.1 w) ?_
   have harc := lintegral_Ioo_inv_sqrt_sub_mul_sub hz
   simp only [sub_zero] at harc
   rw [lintegral_const_mul' _ _ (by finiteness), harc]

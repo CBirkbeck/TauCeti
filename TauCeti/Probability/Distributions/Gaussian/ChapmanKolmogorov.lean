@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Probability.Distributions.Gaussian.Real
 import TauCeti.Analysis.Normed.Group.Real
+import TauCeti.Analysis.Real.Sqrt
 import TauCeti.Probability.Distributions.Gaussian.Basic
 import TauCeti.Probability.Distributions.Gaussian.PDF
 import TauCeti.Probability.Distributions.Gaussian.PolynomialMemLp
@@ -26,10 +27,12 @@ intermediate point.
   identity `∫ p_v(a, x) p_w(x, b) dx = p_{v+w}(a, b)` for nonzero `v` and `w`.
 * `TauCeti.Probability.integral_mul_gaussianPDFReal_mul_gaussianPDFReal`: for nonzero `v` and `w`,
   `∫ x p_v(a, x) p_w(x, b) dx = (w a + v b) / (v + w) p_{v+w}(a, b)`.
-* `TauCeti.Probability.integral_sq_gaussianPDFReal_mul_gaussianPDFReal`: the square integral
+* `TauCeti.Probability.integral_gaussianPDFReal_mul_gaussianPDFReal_sq`: the square integral
   `∫ (p_v(a, x) p_w(x, b))² dx = (4 π √(v w))⁻¹ p_{(v+w)/2}(a, b)`, and
   `TauCeti.Probability.lintegral_eNorm_gaussianPDFReal_mul_gaussianPDFReal_sq_le`, a bound for it
-  that does not depend on `a` and `b`.
+  that does not depend on `a` and `b`; for the variances `c s` and `c (t - s)`, `0 < s < t`, it is a
+  multiple of `(s (t - s))^(-1/2)`
+  (`TauCeti.Probability.lintegral_eNorm_gaussianPDFReal_mul_gaussianPDFReal_sq_le_of_mem_Ioo`).
 -/
 
 public section
@@ -85,7 +88,7 @@ theorem sq_gaussianPDFReal (a x : ℝ) (v : ℝ≥0) :
 
 /-- The product of two Gaussian transition densities is square integrable in the intermediate
 point. -/
-theorem integrable_sq_gaussianPDFReal_mul_gaussianPDFReal (a b : ℝ) (v w : ℝ≥0) :
+theorem integrable_gaussianPDFReal_mul_gaussianPDFReal_sq (a b : ℝ) (v w : ℝ≥0) :
     Integrable fun x ↦ (gaussianPDFReal a v x * gaussianPDFReal x w b) ^ 2 := by
   simp_rw [mul_pow, sq_gaussianPDFReal, mul_mul_mul_comm _ (gaussianPDFReal a _ _)]
   exact (integrable_gaussianPDFReal_mul_gaussianPDFReal a b _ _).const_mul _
@@ -93,7 +96,7 @@ theorem integrable_sq_gaussianPDFReal_mul_gaussianPDFReal (a b : ℝ) (v w : ℝ
 /-- The square integral of the product of two Gaussian transition densities over the intermediate
 point: `∫ (p_v(a, x) p_w(x, b))² dx = (4 π √(v w))⁻¹ p_{(v+w)/2}(a, b)`. For `v = 0` or `w = 0` both
 sides are `0`. -/
-theorem integral_sq_gaussianPDFReal_mul_gaussianPDFReal (a b : ℝ) (v w : ℝ≥0) :
+theorem integral_gaussianPDFReal_mul_gaussianPDFReal_sq (a b : ℝ) (v w : ℝ≥0) :
     ∫ x, (gaussianPDFReal a v x * gaussianPDFReal x w b) ^ 2 =
       (4 * π * √(v * w))⁻¹ * gaussianPDFReal a ((v + w) / 2) b := by
   rcases eq_or_ne v 0 with rfl | hv
@@ -105,8 +108,8 @@ theorem integral_sq_gaussianPDFReal_mul_gaussianPDFReal (a b : ℝ) (v w : ℝ�
     (by positivity), ← add_div]
   congr 1
   rw [← mul_inv, mul_mul_mul_comm, ← Real.sqrt_mul (by positivity),
-    show π * (v : ℝ) * (π * w) = π ^ 2 * (v * w) by ring, Real.sqrt_mul (by positivity),
-    Real.sqrt_sq (by positivity)]
+    show π * (v : ℝ) * (π * w) = π ^ 2 * (v * w) by ring, Real.sqrt_sq_mul,
+    abs_of_pos pi_pos]
   ring
 
 /-- The square integral of the product of two Gaussian transition densities over the intermediate
@@ -116,11 +119,35 @@ theorem lintegral_eNorm_gaussianPDFReal_mul_gaussianPDFReal_sq_le (a b : ℝ) (v
       ENNReal.ofReal ((4 * π * √(v * w))⁻¹ * (√(π * (v + w)))⁻¹) := by
   simp only [Real.enorm_sq_eq_ofReal_sq]
   rw [← ofReal_integral_eq_lintegral_ofReal
-    (integrable_sq_gaussianPDFReal_mul_gaussianPDFReal _ _ _ _) (.of_forall fun _ ↦ sq_nonneg _),
-    integral_sq_gaussianPDFReal_mul_gaussianPDFReal]
+    (integrable_gaussianPDFReal_mul_gaussianPDFReal_sq _ _ _ _) (.of_forall fun _ ↦ sq_nonneg _),
+    integral_gaussianPDFReal_mul_gaussianPDFReal_sq]
   gcongr
   refine (gaussianPDFReal_le _ _ _).trans_eq ?_
   push_cast
+  ring_nf
+
+/-- The heat kernel form of
+`TauCeti.Probability.lintegral_eNorm_gaussianPDFReal_mul_gaussianPDFReal_sq_le`: for `0 < s < t`,
+the square integral over the intermediate point of the product of the centred densities of variances
+`c (t - s)` and `c s` is at most a constant times `(s (t - s))^(-1/2)`. -/
+theorem lintegral_eNorm_gaussianPDFReal_mul_gaussianPDFReal_sq_le_of_mem_Ioo {c s t : ℝ}
+    (hc : 0 < c) (hs : s ∈ Set.Ioo 0 t) (x w : ℝ) :
+    ∫⁻ y, ‖gaussianPDFReal 0 (c * (t - s)).toNNReal (x - y) *
+        gaussianPDFReal 0 (c * s).toNNReal (y - w)‖ₑ ^ 2 ≤
+      ENNReal.ofReal ((4 * π * c)⁻¹ * (√(π * (c * t)))⁻¹) *
+        ENNReal.ofReal (√(s * (t - s)))⁻¹ := by
+  have hs' : 0 < t - s := sub_pos.2 hs.2
+  have h (y : ℝ) : gaussianPDFReal 0 (c * (t - s)).toNNReal (x - y) *
+        gaussianPDFReal 0 (c * s).toNNReal (y - w) =
+      gaussianPDFReal w (c * s).toNNReal y * gaussianPDFReal y (c * (t - s)).toNNReal x := by
+    simp only [gaussianPDFReal_sub, zero_add]
+    ring
+  simp only [h]
+  refine (lintegral_eNorm_gaussianPDFReal_mul_gaussianPDFReal_sq_le _ _ _ _).trans_eq ?_
+  rw [← ENNReal.ofReal_mul (by positivity), coe_toNNReal _ (mul_pos hc hs.1).le,
+    coe_toNNReal _ (mul_pos hc hs').le, ← mul_add, add_sub_cancel,
+    show c * s * (c * (t - s)) = c ^ 2 * (s * (t - s)) by ring, Real.sqrt_sq_mul, abs_of_pos hc,
+    ← mul_assoc, mul_inv _ √_]
   ring_nf
 
 end TauCeti.Probability

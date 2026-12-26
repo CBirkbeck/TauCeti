@@ -10,6 +10,7 @@ public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
 public import TauCeti.Probability.StochasticHeatEquation.WickOrdered.Basic
 import Mathlib.MeasureTheory.Integral.Prod
 import TauCeti.MeasureTheory.Function.Lp.LIntegralRpow
+import TauCeti.MeasureTheory.Group.Arithmetic
 import TauCeti.MeasureTheory.Integral.MinkowskiIntegral
 import TauCeti.MeasureTheory.Integral.SchurTest
 
@@ -22,12 +23,16 @@ integrates over the past `0 < s < t` the function `p (t - s) (x - y) u(y, s)`. F
 this is a function of `(s, y)`, the *Duhamel integrand*; for noise that does not depend on time it
 is first integrated over `s`, which gives a function of `y`, the *Duhamel integral*.
 
-Both are integrands of Wick-ordered mild solutions in the sense of `TauCeti.IsWickIntegrand` as soon
-as the masses `∫ |p t x| dx` are bounded for `t ∈ (0, T]`. The reason is Tonelli's theorem: for an
-integrable random field `u` and almost every `(x, t)`, the function `p (t - s) (x - y) u(y, s)` is
-integrable in `(s, y, ω)`. The free part of the equation is the flow `∫ p t (x - y) dς(y)` of the
-initial measure `ς`. It solves the equation without noise as soon as its Duhamel integrand, or its
-Duhamel integral, is square integrable; we deduce this from a bound on the `L²` norms of the products
+Both are integrands of Wick-ordered mild solutions in the sense of `TauCeti.IsWickIntegrand`. For
+the Duhamel integrand it is enough that `p` is measurable, since it is additive at every point. The
+Duhamel integral is additive only where the integrals over time converge. We show this when the
+masses `∫ |p t x| dx` are bounded for `t ∈ (0, T]` and the measure on `X` is right invariant: then,
+by Tonelli's theorem, for an integrable random field `u` and almost every `(x, t)`, the function
+`p (t - s) (x - y) u(y, s)` is integrable in `(s, y, ω)`.
+
+The free part of the equation is the flow `∫ p t (x - y) dς(y)` of the initial measure `ς`. It
+solves the equation without noise as soon as its Duhamel integrand, or its Duhamel integral, is
+square integrable; we deduce this from a bound on the `L²` norms of the products
 `p (t - s) (x - ·) p s (· - w)`.
 
 ## Main definitions
@@ -205,10 +210,7 @@ private theorem lintegral_indicator_eNorm_kernel_le [ρ.IsAddRightInvariant]
     (hs : 0 ≤ s) (y : X) :
     ∫⁻ z, (Iio z.2).indicator (fun s ↦ ‖p (z.2 - s) (z.1 - y)‖ₑ) s
       ∂ρ.prod (volume.restrict (Ioc 0 T)) ≤ C * ENNReal.ofReal T := by
-  -- Translations are measurable, since `c + x = c - (0 - x)` and `x + c = x - (-c)`.
-  have : MeasurableAdd X :=
-    { measurable_const_add := fun c ↦ by simpa using (measurable_const_sub (0 : X)).const_sub c
-      measurable_add_const := fun c ↦ by simpa using measurable_sub_const (-c) }
+  have := measurableAdd_of_measurableSub (G := X)
   have hm : Measurable fun z : X × ℝ ↦
       (Iio z.2).indicator (fun s ↦ ‖p (z.2 - s) (z.1 - y)‖ₑ) s := by
     simp only [indicator_apply, mem_Iio]

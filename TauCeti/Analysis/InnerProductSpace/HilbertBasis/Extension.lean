@@ -16,10 +16,11 @@ By Zorn's lemma, every orthonormal set of a Hilbert space extends to a Hilbert b
 (`Orthonormal.exists_hilbertBasis_extension`). Applied to a single unit vector `x`, this gives a
 Hilbert basis containing `x` (`TauCeti.exists_hilbertBasis_apply_eq`).
 
-In a separable space one can instead prescribe where the whole basis lies: Gram–Schmidt
-orthonormalisation of a dense sequence of a dense subspace `S` gives a Hilbert basis of vectors of
-`S` (`TauCeti.exists_hilbertBasis_nat_mem_of_dense`). For instance `L²` spaces have orthonormal
-bases of bounded functions.
+In a separable infinite-dimensional space one can instead prescribe where the whole basis lies:
+Gram–Schmidt orthonormalisation of a dense sequence of a dense subspace `S` gives a Hilbert basis of
+vectors of `S` (`TauCeti.exists_hilbertBasis_nat_mem_of_dense`). For instance, separable
+infinite-dimensional `L²` spaces have orthonormal bases of bounded functions
+(`MeasureTheory.L2.exists_hilbertBasis_memLp`).
 -/
 
 public section
@@ -47,7 +48,7 @@ theorem exists_hilbertBasis_nat_mem_of_dense [SeparableSpace E] (hE : ¬ FiniteD
     ∃ b : HilbertBasis ℕ 𝕜 E, ∀ n, b n ∈ S := by
   have := UniformSpace.secondCountable_of_separable E
   obtain ⟨f, hf⟩ := exists_dense_seq S
-  have hspan := span_gramSchmidtNormed_ne_zero 𝕜 fun n ↦ (f n : E)
+  have hspan := span_gramSchmidtNormed_ne_zero_eq_span 𝕜 fun n ↦ (f n : E)
   have hdense : Dense (range fun n ↦ (f n : E)) := by
     simpa [DenseRange, Function.comp_def] using
       hS.denseRange_subtypeVal.comp hf continuous_subtypeVal

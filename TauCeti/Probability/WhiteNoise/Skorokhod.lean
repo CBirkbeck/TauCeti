@@ -14,12 +14,13 @@ import TauCeti.MeasureTheory.Integral.Prod.Support
 
 White noise on a measure space `(R, μ)` is an isonormal Gaussian process `W` on `L²(μ)`. Fix an
 orthonormal basis `(bₙ)` of `L²(μ)` consisting of bounded functions; one exists as soon as `L²(μ)`
-is separable and infinite-dimensional (`MeasureTheory.L2.exists_hilbertBasis_memLp`). A random function `g` on `R`
-which is a functional of the noise, and which is almost surely integrable over `R`, has coordinates
-`Gₙ = ∫ bₙ g dμ`, and `g` is *Skorokhod integrable* with integral `S` when the sequence `(Gₙ)` is,
-in the `L¹` sense of `TauCeti.IsSkorokhodIntegral`. Only integrability of `g` over `R` is asked, not
-square integrability. This is what makes the notion usable for Wick-ordered stochastic heat
-equations, whose integrands are products of a heat kernel with an integrable random field.
+is separable and infinite-dimensional (`MeasureTheory.L2.exists_hilbertBasis_memLp`). A random
+function `g` on `R` which is a functional of the noise, and which is almost surely integrable over
+`R`, has coordinates `Gₙ = ∫ bₙ g dμ`, and `g` is *Skorokhod integrable* with integral `S` when the
+sequence `(Gₙ)` is, in the `L¹` sense of `TauCeti.IsSkorokhodIntegral`. Only integrability of `g`
+over `R` is asked, not square integrability. This is what makes the notion usable for Wick-ordered
+stochastic heat equations, whose integrands are products of a heat kernel with an integrable random
+field.
 
 ## Main definitions
 
@@ -37,7 +38,7 @@ equations, whose integrands are products of a heat kernel with an integrable ran
   integral `F W(h)`.
 * `TauCeti.IsIsonormal.isSkorokhodIntegralFun_mul_sub_inner`: `W(k) h` has integral
   `W(k) W(h) - ⟪k, h⟫`. For `k = h` this is the Wick square `W(h)² - ‖h‖²`
-  (`TauCeti.IsIsonormal.isSkorokhodIntegralFun_wickSquare`).
+  (`TauCeti.IsIsonormal.isSkorokhodIntegralFun_mul_self_sub_norm_sq`).
 
 ## References
 
@@ -216,8 +217,8 @@ theorem isSkorokhodIntegralFun_mul_sub_inner (hW : IsIsonormal W P)
 
 /-- **The Wick square.** For a deterministic `h ∈ L¹(μ) ∩ L²(μ)` the random function `W(h) h` has
 Skorokhod integral `W(h)² - ‖h‖²`, which is not the product `W(h) W(h)`. -/
-theorem isSkorokhodIntegralFun_wickSquare (hW : IsIsonormal W P) (hb : ∀ n, MemLp (b n) ∞ μ)
-    {h : R → ℝ} (hm : Measurable h) (h1 : Integrable h μ) (h2 : MemLp h 2 μ) :
+theorem isSkorokhodIntegralFun_mul_self_sub_norm_sq (hW : IsIsonormal W P)
+    (hb : ∀ n, MemLp (b n) ∞ μ) {h : R → ℝ} (hm : Measurable h) (h1 : Integrable h μ) (h2 : MemLp h 2 μ) :
     IsSkorokhodIntegralFun P W b (fun y ω ↦ W (h2.toLp h) ω * h y)
       (fun ω ↦ W (h2.toLp h) ω ^ 2 - ‖h2.toLp h‖ ^ 2) := by
   simpa only [sq, real_inner_self_eq_norm_mul_norm] using
