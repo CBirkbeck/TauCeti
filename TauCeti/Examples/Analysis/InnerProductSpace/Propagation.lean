@@ -32,6 +32,12 @@ noncomputable def bilateralGeometric : lp (fun _ : ℤ => ℂ) 2 :=
 theorem bilateralGeometric_apply (n : ℤ) : bilateralGeometric n = (2⁻¹ : ℂ) ^ n.natAbs :=
   (rfl)
 
+/-- Every matrix entry of the projection onto the geometric sequence is nonzero. -/
+theorem starProjection_bilateralGeometric_apply_single_ne_zero (m n : ℤ) :
+    (ℂ ∙ bilateralGeometric).starProjection (lp.single 2 m 1) n ≠ 0 := by
+  rw [ContinuousLinearMap.starProjection_singleton_apply_lp_single_ne_zero_iff]
+  simp [RCLike.inner_apply]
+
 /-- The line spanned by the bilateral geometric sequence has a projection of infinite
 propagation, even though the spanning vector decays exponentially. -/
 theorem propagation_starProjection_bilateralGeometric :

@@ -29,6 +29,20 @@ open scoped ENNReal
 
 namespace ContinuousLinearMap
 
+/-- A single-coordinate input contributes at the output coordinate exactly when it is
+not orthogonal to the spanning vector at the input and the output lies in its support. -/
+theorem starProjection_singleton_apply_lp_single_ne_zero_iff {X : Type*} [DecidableEq X]
+    {E : X → Type*} [∀ x, NormedAddCommGroup (E x)] (𝕜 : Type*) [RCLike 𝕜]
+    [∀ x, InnerProductSpace 𝕜 (E x)] (v : lp E 2) (x y : X) (w : E x) :
+    (𝕜 ∙ v).starProjection (lp.single 2 x w) y ≠ 0 ↔ inner 𝕜 (v x) w ≠ 0 ∧ v y ≠ 0 := by
+  rw [Submodule.starProjection_singleton, lp.inner_single_right, FunLike.coe_smul, Pi.smul_apply]
+  constructor
+  · intro h
+    exact ⟨fun he => h (by simp [he]), fun he => h (by simp [he])⟩
+  · rintro ⟨hw, hy⟩
+    have hv : v ≠ 0 := fun h => hy (by simp [h])
+    exact smul_ne_zero (div_ne_zero hw (by simp [hv])) hy
+
 /-- The orthogonal projection onto the span of `v` has propagation equal to the extended
 diameter of the support of `v`. Both sides vanish for the zero vector. -/
 @[simp]
@@ -39,22 +53,18 @@ theorem propagation_starProjection_singleton {X : Type*} [EDist X] {E : X → Ty
   classical
   apply le_antisymm
   · refine propagation_le_iff.mpr fun x y w h => ?_
-    rw [Submodule.starProjection_singleton, lp.inner_single_right, FunLike.coe_smul, Pi.smul_apply]
-    by_cases hx : v x = 0
-    · simp [hx]
-    by_cases hy : v y = 0
-    · simp [hy]
+    by_contra hne
+    obtain ⟨hw, hy⟩ := (starProjection_singleton_apply_lp_single_ne_zero_iff 𝕜 v x y w).mp hne
+    have hx : v x ≠ 0 := fun he => hw (by simp [he])
     have hxy : edist x y ≤ Metric.ediam {x | v x ≠ 0} := by
       simp only [Metric.ediam, Set.mem_ofPred_eq]
       exact le_iSup_of_le x (le_iSup_of_le hx (le_iSup_of_le y (le_iSup_of_le hy le_rfl)))
     exact (h.not_ge hxy).elim
   · simp only [Metric.ediam, iSup_le_iff, Set.mem_ofPred_eq]
     intro x hx y hy
-    have hv : v ≠ 0 := fun h => hx (by simp [h])
     apply edist_le_propagation (v := v x)
-    rw [Submodule.starProjection_singleton, lp.inner_single_right, FunLike.coe_smul, Pi.smul_apply]
-    exact smul_ne_zero (div_ne_zero (inner_self_ne_zero.mpr hx)
-      (by simp [hv])) hy
+    exact (starProjection_singleton_apply_lp_single_ne_zero_iff 𝕜 v x y _).mpr
+      ⟨inner_self_ne_zero.mpr hx, hy⟩
 
 variable {X 𝕜 : Type*} {E : X → Type*} [∀ x, NormedAddCommGroup (E x)]
 
