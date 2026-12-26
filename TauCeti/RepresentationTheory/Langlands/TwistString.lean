@@ -7,6 +7,8 @@ module
 
 public import Mathlib.Data.Multiset.Bind
 public import Mathlib.Data.Multiset.Range
+import Mathlib.Data.Finset.Max
+import Mathlib.Data.Finsupp.Multiset
 
 /-!
 # Recovering isobaric twist strings
@@ -80,5 +82,66 @@ theorem eq_of_count_bind_twistString_eq {s t : Multiset ℕ}
     show (k : ℤ) + 2 = ↑(k + 2 : ℕ) by omega] at hk
   rw [h (k + 2)] at hk
   exact Nat.add_right_cancel hk
+
+/-- The doubled exponents of a sum of blocks occur in opposite pairs away from zero. -/
+theorem count_neg_bind_twistString (s : Multiset ℕ) (k : ℤ) :
+    (s.bind twistString).count (-k) = (s.bind twistString).count k := by
+  induction s using Multiset.induction_on with
+  | empty => simp
+  | cons n s ih =>
+    rw [cons_bind, count_add, count_add, ih, count_eq_of_nodup (nodup_twistString n),
+      count_eq_of_nodup (nodup_twistString n)]
+    simp only [mem_twistString]
+    split_ifs <;> omega
+
+private theorem count_eq_of_step {u v : Multiset ℤ}
+    (step : ∀ k : ℕ, u.count (k + 2 : ℤ) = v.count (k + 2 : ℤ) →
+      u.count (k : ℤ) = v.count (k : ℤ)) (k : ℕ) :
+    u.count (k : ℤ) = v.count (k : ℤ) := by
+  let bad := ((u + v).toFinset.image Int.toNat).filter fun i : ℕ =>
+    u.count (i : ℤ) ≠ v.count (i : ℤ)
+  have mem (i : ℕ) (hi : u.count (i : ℤ) ≠ v.count (i : ℤ)) : i ∈ bad := by
+    refine Finset.mem_filter.mpr ⟨Finset.mem_image.mpr ⟨i, ?_, by simp⟩, hi⟩
+    rw [mem_toFinset, ← count_pos, count_add]
+    omega
+  by_contra hk
+  have h : bad.Nonempty := ⟨k, mem k hk⟩
+  obtain ⟨_, hmax⟩ := Finset.mem_filter.mp (bad.max'_mem h)
+  apply hmax
+  apply step
+  by_contra hn
+  have := Finset.le_max' bad _ (mem (bad.max' h + 2) (by push_cast; exact hn))
+  omega
+
+/-- A multiset of doubled twists for one unitary cuspidal representation comes from
+Arthur blocks precisely when it is symmetric and the nonnegative multiplicities decrease
+weakly along each parity class. The recovered block dimensions are recorded minus one. -/
+theorem exists_bind_twistString_iff (t : Multiset ℤ) :
+    (∃ s : Multiset ℕ, s.bind twistString = t) ↔
+      (∀ k : ℤ, t.count (-k) = t.count k) ∧
+      ∀ k : ℕ, t.count (k + 2 : ℤ) ≤ t.count (k : ℤ) := by
+  constructor
+  · rintro ⟨s, rfl⟩
+    refine ⟨count_neg_bind_twistString s, fun k => ?_⟩
+    rw [count_bind_twistString]
+    omega
+  rintro ⟨hsymm, hmono⟩
+  let f (k : ℕ) := t.count (k : ℤ) - t.count (k + 2 : ℤ)
+  have hf (k : ℕ) (hk : f k ≠ 0) : k ∈ t.toFinset.image Int.toNat := by
+    refine Finset.mem_image.mpr ⟨k, ?_, by simp⟩
+    rw [mem_toFinset, ← count_pos]
+    exact Nat.pos_of_ne_zero fun h => hk (by simp [f, h])
+  let s := (Finsupp.onFinset _ f hf).toMultiset
+  have heq : ∀ k : ℕ, (s.bind twistString).count (k : ℤ) = t.count (k : ℤ) := by
+    apply count_eq_of_step
+    intro k hk
+    rw [count_bind_twistString, hk]
+    simp only [s, Finsupp.count_toMultiset, Finsupp.onFinset_apply, f]
+    exact Nat.sub_add_cancel (hmono k)
+  refine ⟨s, ?_⟩
+  ext k
+  obtain ⟨n, rfl | rfl⟩ := k.eq_nat_or_neg
+  · exact heq n
+  · rw [count_neg_bind_twistString, hsymm, heq]
 
 end TauCeti.Langlands
