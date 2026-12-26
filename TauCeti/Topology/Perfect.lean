@@ -224,6 +224,20 @@ theorem dense_setOf_apply_ne {ι X : Type*} [TopologicalSpace X] [PerfectSpace X
   rintro _ ⟨y, hy, rfl⟩
   simpa [hij.symm] using hy
 
+/-- A product point is isolated if its coordinates are isolated and only finitely many
+factors are nontrivial. No separation assumptions are needed. -/
+theorem isOpen_singleton_pi {ι : Type*} {π : ι → Type*} [∀ i, TopologicalSpace (π i)]
+    (x : ∀ i, π i) (hx : ∀ i, IsOpen ({x i} : Set (π i)))
+    (hfin : {i | Nontrivial (π i)}.Finite) : IsOpen ({x} : Set (∀ i, π i)) := by
+  have heq : ({x} : Set (∀ i, π i)) = Set.pi {i | Nontrivial (π i)} fun i ↦ {x i} := by
+    ext y
+    refine ⟨fun hy i _ ↦ by rw [mem_singleton_iff.1 hy]; rfl, fun hy ↦ funext fun i ↦ ?_⟩
+    by_cases hi : Nontrivial (π i)
+    · exact hy i hi
+    · exact (not_nontrivial_iff_subsingleton.1 hi).elim _ _
+  rw [heq]
+  exact isOpen_set_pi hfin fun i _ ↦ hx i
+
 /-- **Characterization of perfect product spaces.** A product `∀ i, π i` of topological spaces is
 perfect if and only if either infinitely many factors are nontrivial or some factor is itself a
 perfect space (which includes the case where some factor is empty). No separation assumption is
@@ -242,15 +256,7 @@ theorem perfectSpace_pi_iff {ι : Type*} {π : ι → Type*} [∀ i, Topological
       obtain ⟨a, ha⟩ := hi
       exact ⟨a, (isOpen_singleton_iff_punctured_nhds a).2 ha⟩
     choose x hx using hiso
-    have hopen : IsOpen ({x} : Set (∀ i, π i)) := by
-      have heq : ({x} : Set (∀ i, π i)) = Set.pi {i | Nontrivial (π i)} fun i ↦ {x i} := by
-        ext y
-        refine ⟨fun hy i _ ↦ by rw [mem_singleton_iff.1 hy]; rfl, fun hy ↦ funext fun i ↦ ?_⟩
-        by_cases hi : Nontrivial (π i)
-        · exact hy i hi
-        · exact (not_nontrivial_iff_subsingleton.1 hi).elim _ _
-      rw [heq]
-      exact isOpen_set_pi hfin fun i _ ↦ hx i
+    have hopen := isOpen_singleton_pi x hx hfin
     exact (PerfectSpace.not_isolated x).ne ((isOpen_singleton_iff_punctured_nhds x).1 hopen)
   · intro h
     refine ⟨preperfect_iff_nhds.2 fun x _ U hU ↦ ?_⟩
