@@ -43,8 +43,8 @@ theorem liouvilleSkeleton_prodVectorField_constVectorField_one_zero :
   simp only [fst_flowOf_prodVectorField_constVectorField_zero, smul_eq_mul, mul_one]
   exact tendsto_atTop_add_const_left _ _ tendsto_id
 
-/-- At minimum height, backward translation contradicts the outward condition for a
-nonempty Liouville domain with the symplectization primitive. -/
+/-- For any two-form `σ`, no nonempty subset of `ℝ × M` is a Liouville domain
+with symplectization primitive `eᵗ α`. -/
 theorem SmoothForm.not_isLiouvilleDomain_symplectization [IsManifold I ∞ M]
     (α : SmoothForm I M ℝ 1) (σ : SmoothTwoForm (𝓘(ℝ).prod I) (ℝ × M))
     {W : Set (ℝ × M)} (hW : W.Nonempty) : ¬IsLiouvilleDomain σ α.symplectization W := by
