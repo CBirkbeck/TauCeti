@@ -45,7 +45,7 @@ Cauchy–Schwarz inequality then combines `A` with the exponential of the endpoi
 * `TauCeti.integral_hariyaYorWeight_neg_one_zero`: the mean of the exponential functional `A`, which
   is the weight with parameters `-1` and `0`, is `exp L - 1`.
 * `TauCeti.integral_hariyaYorWeight_one_zero_ge`: the reciprocal functional has mean at least
-  `(exp L - 1)⁻¹`, by Jensen's inequality.
+  `(exp L - 1)⁻¹`.
 
 ## References
 
@@ -262,9 +262,9 @@ theorem rpow_integral_hariyaYorWeight_le (hL : 0 ≤ L) (u v : ℝ) {p : ℝ}
     Real.rpow_average_le_average_rpow hp
       (Filter.Eventually.of_forall (hariyaYorWeight_pos hL u v)) hi'
 
-/-- The mean of the reciprocal Brownian exponential functional is bounded below by the
-reciprocal of the mean of the functional. For negative lengths the bound follows instead
-from the almost sure constant value of the weight. -/
+/-- The Hariya–Yor weight with parameters `1` and `0` has mean at least `(exp L - 1)⁻¹`.
+For `0 ≤ L`, this lower bound is the reciprocal of the mean of the Brownian exponential
+functional. -/
 theorem integral_hariyaYorWeight_one_zero_ge (L : ℝ) :
     (exp L - 1)⁻¹ ≤ ∫ ω, hariyaYorWeight L 1 0 ω ∂(wienerMeasure.prod wienerMeasure) := by
   rcases le_or_gt 0 L with hL | hL
