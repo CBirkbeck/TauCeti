@@ -29,7 +29,8 @@ every action.
 * `TauCeti.IsConicalPoint.map`: bijective continuous equivariant maps preserve conical points; in
   particular the set of conical points grows with the group.
 * `TauCeti.isConicalPoint_smul_iff`: the set of conical points is invariant.
-* `TauCeti.isConicalPoint_of_card_eq_two`: on a space with two points, both points are conical.
+* `TauCeti.isConicalPoint_of_card_eq_two`: one injective map makes both points of a
+  two-point space conical.
 * `TauCeti.isConicalPoint_iff_card_eq_two_of_finite_orbits`: for a nonempty family of injections
   on a T1 space with finite orbits away from `p`, the point `p` is conical exactly when the space
   has two points.
@@ -88,12 +89,14 @@ theorem isConicalPoint_congr [SMul G Y] [SMul H Z] {φ : G → H} (hφ : Surject
   exact e.symm_apply_apply p ▸ h.map (f.inverse' e.symm (rightInverse_surjInv hφ) e.left_inv
     e.right_inv) e.symm.continuous e.symm.bijective
 
-/-- On a space with exactly two points, every point is conical, for every action of a monoid. -/
-theorem isConicalPoint_of_card_eq_two [Monoid G] [MulAction G Y] (hY : Nat.card Y = 2) (p : Y) :
-    IsConicalPoint G p := by
+/-- On a two-point space, a constant sequence at any element acting injectively witnesses
+conicality of both points. For a monoid action one can take the identity. -/
+theorem isConicalPoint_of_card_eq_two [SMul G Y] (g : G) (hg : Injective (g • · : Y → Y))
+    (hY : Nat.card Y = 2) (p : Y) : IsConicalPoint G p := by
   obtain ⟨q, hq, hpq⟩ := (Nat.card_eq_two_iff' p).1 hY
-  refine ⟨fun _ ↦ 1, p, q, hq.symm, by simpa using tendsto_const_nhds, fun y hy ↦ ?_⟩
-  simpa [hpq y hy] using tendsto_const_nhds
+  refine ⟨fun _ ↦ g, g • p, g • q, hg.ne hq.symm, tendsto_const_nhds, fun y hy ↦ ?_⟩
+  rw [hpq y hy]
+  exact tendsto_const_nhds
 
 /-- Let `G` be a nonempty family of injective maps on a T1 space `Y`. If every point other
 than `p` has finite orbit, then `p` is conical if and only if `Y` has exactly two points. -/
@@ -105,11 +108,7 @@ theorem isConicalPoint_iff_card_eq_two_of_finite_orbits [Nonempty G] [SMul G Y]
   case mpr =>
     intro hY
     obtain ⟨g⟩ := ‹Nonempty G›
-    obtain ⟨q, hq, hpq⟩ := (Nat.card_eq_two_iff' p).1 hY
-    refine ⟨fun _ ↦ g, g • p, g • q, ?_, tendsto_const_nhds, fun y hy ↦ ?_⟩
-    · exact fun h ↦ hq (IsLeftCancelSMul.left_cancel g q p h.symm)
-    · rw [hpq y hy]
-      exact tendsto_const_nhds
+    exact isConicalPoint_of_card_eq_two g (fun x y ↦ IsLeftCancelSMul.left_cancel g x y) hY p
   rintro ⟨γ, a, b, hab, -, hb⟩
   have h : ∀ y ≠ p, ∀ᶠ n in atTop, γ n • y = b := fun y hy ↦
     ((hb y hy).eventually ((hfin y hy).eventually_mem_imp_specializes b)).mono fun n hn ↦
